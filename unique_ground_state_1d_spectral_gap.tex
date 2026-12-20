@@ -1,0 +1,1295 @@
+\documentclass[11pt,reqno]{amsart}
+
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,amsthm,mathtools,microtype,booktabs,enumitem,xurl}
+\usepackage[margin=1in]{geometry}
+\usepackage[colorlinks=true,urlcolor=blue,linkcolor=black,citecolor=black,hypertexnames=false]{hyperref}
+
+\hypersetup{
+  pdftitle={A Unique Ground State Makes the 1D Quantum Spectral Gap Computable},
+  pdfauthor={Dave Goel}
+}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{conjecture}[theorem]{Conjecture}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\setlength{\emergencystretch}{2em}
+\raggedbottom
+\makeatletter
+\renewcommand\paragraph{\@startsection{paragraph}{4}{\z@}%
+  {1.2ex \@plus 0.4ex \@minus 0.2ex}%
+  {-1em}%
+  {\normalfont\normalsize\bfseries}}
+\makeatother
+
+\title[Unique Ground State and 1D Spectral Gap Computability]{A Unique Ground State Makes the 1D Quantum Spectral Gap Computable}
+\author{Dave Goel}
+\subjclass[2020]{Primary 82B20; Secondary 81Q10, 46L60, 03F60}
+\keywords{quantum spin chains, spectral gap, computability, unique ground state, finite certificates, spin-one Heisenberg antiferromagnet}
+
+\begin{document}
+
+\maketitle
+
+\begin{center}
+\vspace{-1.2\baselineskip}
+\footnotesize $\vphantom{1}$\href{https://doi.org/10.5281/zenodo.25464409}{First version: December 20, 2026}.\footnotemark[1]\quad This version: December 20, 2026.
+\end{center}
+\vspace{0.5\baselineskip}
+
+\begin{abstract}
+We give a convergent hierarchy of finite certificates for spectral gap lower bounds in every translation-invariant finite-range quantum spin chain with a unique infinite-volume ground state. From computable interaction matrices one can compute the bulk gap to any prescribed accuracy, without a positive gap promise or a description of the ground state. Without any promise the certificates recognize exactly the chains with a unique gapped ground state on the line. These are precisely the chains with a simple ground level and a uniform gap on all sufficiently large periodic rings. Under uniqueness the ring gaps converge to the bulk gap with a computable size threshold uniform over on-site symmetry twists. At positive gap we also prove convergence of the excitation spectra on bounded energy scales. The uniqueness hypothesis distinguishes this result from the undecidability of the general bulk spectral gap. The proof reconnects an infinite line and a ring and constructs locally verifiable energy inequalities on two copies. For the spin-one Heisenberg antiferromagnet we obtain unrestricted ground-state uniqueness and convergence to the same positive gap on even and odd rings.\footnotemark[2]\textsuperscript{,}\footnotemark[3]
+\end{abstract}
+\footnotetext[1]{Public chronology (all times UTC; \href{https://github.com/david44hello/paper_unique_ground_state_1d_spectral_gap/tree/main/timestamps}{timestamp proofs} on GitHub):
+\begin{itemize}[leftmargin=1.05em,topsep=0.5pt,itemsep=0.2pt,parsep=0pt]
+\item \textbf{2026-12-20, 21:41 UTC} --- v1 (GitHub): Full PDF and \LaTeX{} source posted publicly (\url{https://github.com/david44hello/paper_unique_ground_state_1d_spectral_gap/tree/v1}).
+\item \textbf{2026-12-20, 21:43 UTC} --- v1 (Zenodo / DataCite DOI): Registered \href{https://doi.org/10.5281/zenodo.25464409}{doi:10.5281/zenodo.25464409} (latest version at \href{https://doi.org/10.5281/zenodo.25464408}{doi:10.5281/zenodo.25464408}).
+\end{itemize}}
+\footnotetext[2]{Lean formalization forthcoming.}
+\footnotetext[3]{Polished version of paper forthcoming.}
+
+\section{The problem and the results}
+\begin{itemize}
+\item We compute the bulk gap under ground-state uniqueness, even
+when the gap may vanish. In general, convergent lower bounds are
+impossible by Xu et al.~\cite{Xu}.
+\item We show that simplicity and a uniform gap on all large rings of
+length divisible by any fixed integer force uniqueness among
+\emph{all} infinite-chain ground states. Conversely, a unique gapped
+ground state on the line controls all large rings, including twists.
+\item For the spin-one Heisenberg chain we pass from the even-ring
+theorem of \cite{OAI} to the same limiting gap for both parities
+and remove the invariance assumption on competing ground states
+in the uniqueness result of \cite{Tasaki}.
+\end{itemize}
+
+Let a self-adjoint matrix $p$ on $r$ consecutive spins of dimension
+$d\ge2$ specify the formal Hamiltonian $H=\sum_{x\in\mathbb Z}\tau_x p$,
+where $\tau_x$ denotes spatial translation. The observable algebra
+is the norm completion of the local matrix algebras. A state
+$\omega$ on it is a ground state if
+$\omega(X^*[H,X])\in[0,\infty)$ for every local $X$.
+The commutator uses only terms meeting the support. Define
+\begin{equation}\label{eq:gap}
+ \gamma(\omega)=\inf_{\operatorname{Var}_\omega X>0}
+ \frac{\omega(X^*[H,X])}{\operatorname{Var}_\omega X},
+ \qquad
+ \operatorname{Var}_\omega X=\omega(X^*X)-|\omega(X)|^2 ,
+\end{equation}
+with local $X$. Uniqueness always refers to the ground-state
+condition, irrespective of the value of \eqref{eq:gap}.
+Let $\gamma_n$ denote the difference of the first two eigenvalues,
+with multiplicity, for the sum of the translates on an $n$-site ring.
+
+\begin{theorem}\label{main}
+For this class of chains the following are equivalent.
+\begin{enumerate}
+\item There is exactly one ground state on the line and it has
+$\gamma=\gamma(\omega)>0$.
+\item $\liminf_{n\to\infty}\gamma_n>0$.
+\item For some positive integer $b$, $\liminf_{n\to\infty}\gamma_{bn}>0$.
+\item There exists a finite certificate as in Section~\ref{sec:window}.
+\end{enumerate}
+For every positive rational $h$, a certificate at $h$ exists exactly
+when condition 1 holds and $\gamma>h$. With computable entries, the
+existence of a certificate is semidecidable. Given only uniqueness,
+one can compute $\gamma$ to arbitrary additive accuracy and an effective
+threshold for convergence $\gamma_n\to\gamma$, uniform also over twists
+by on-site symmetries.
+\end{theorem}
+
+Here a semidecision halts affirmatively on every instance with the
+property and never accepts another instance. We make no efficiency
+claim. The computable real $\gamma$ need not come with a decision
+that it is zero. The gap used in \cite[Supplement, Definition~1.11,
+Theorem~3.1 and
+Corollary~3.2]{Xu} is a supremum over ground states. It agrees with
+\eqref{eq:gap} under uniqueness. A positive gap in one phase alone
+does not suffice for our test. For example, the classical ferromagnetic
+Ising chain has two uniform ground states, each with a positive
+local excitation gap, and zero first spacing on every ring.
+
+\paragraph{Proof strategy.}
+Li and Zou \cite{LZ} control the number of defects in a product
+representation of two copies under a periodic gap hypothesis.
+We use finite total defect expectation to exclude any additional
+ground state on the line (Proposition~\ref{prop:line}).
+For the converse we insert an entire ring into the line. Interchanging
+two half-lines is spatial by the split property, so a single local
+operator suffices to reproduce the change of connections on low
+energy vectors (Theorem~\ref{sew:theorem}).
+This proves the equivalence of the first three conditions.
+The remaining challenge is to certify the gap without knowing
+the preparation, correlation length or defect constants.
+An error per site would generally give an unbounded total error.
+We use the periodic interior of a truncated preparation only on
+one finite window. Removing a small vacuum column gives an exact
+product eigenstate. A local matrix inequality then controls both
+the gap and the number of defects on every larger compatible ring.
+A dimension-independent perturbation estimate restores the removed
+column while retaining any strict lower bound.
+Sections~\ref{sec:window} and \ref{sec:algorithm} prove the
+certificate equivalence and computability.
+Theorem~\ref{sew:rate} supplies the size threshold.
+
+\paragraph{Ground-state representation.}
+We recall briefly the conventions behind \eqref{eq:gap}. The
+finite-range dynamics is the norm limit on local observables
+of the finite-volume dynamics, first for small times by the
+nested commutator series and then at arbitrary times by iteration.
+The series has a common positive radius by the factorial bound
+given in Section~\ref{sew:section}. The ground inequality applied
+to $1+zX$ for complex $z$ gives stationarity
+$\omega([H,X])=0$, hence invariance under this dynamics.
+In the cyclic representation with vector $\Omega$, time translations
+act by $e^{itK}X\Omega=\tau^{\rm time}_t(X)\Omega$.
+Their generator satisfies $KX\Omega=[H,X]\Omega$. Local vectors
+are a graph core as verified below, so $K\ge0$ and
+\eqref{eq:gap} is the bottom of its spectrum on $\Omega^\perp$.
+These observations also apply to a doubled chain.
+
+\section{From periodic simplicity to unrestricted uniqueness}\label{sec:line}
+
+We record exactly what we use from the spin part of Li and Zou
+\cite{LZ}. Consider a fixed finite-range translation-invariant
+interaction with a simple ground level $E_L$ and gap at least
+$\delta>0$ for every sufficiently large ring. One may first group
+a fixed number of consecutive spins into a site. Put
+\[
+ \widehat H_L=H_L\otimes 1+1\otimes\overline{H_L},
+ \qquad \Psi_L=\psi_L\otimes\overline{\psi_L}
+\]
+in a fixed product basis, where $\psi_L$ is a normalized ground vector.
+Let $o$ denote the reference unit vector at a doubled site,
+$Q_x=1-|o\rangle\langle o|_x$ and $N_L=\sum_x Q_x$.
+By \cite[Supplement, (28), Proposition IV.1, Lemma IV.2,
+Theorems V.1 and VI.1]{LZ}, there are unitaries $T_L$ with
+\begin{equation}\label{eq:lz}
+ T_L\Psi_L=o^{\otimes L},\qquad
+ K_L=T_L(\widehat H_L-2E_L)T_L^*\ \ge\ \kappa N_L
+\end{equation}
+for a fixed $\kappa>0$. Both conjugations preserve support up to a
+norm error at most $C|I|\|A\|e^{-cr}$ when an observable on an
+interval $I$ is truncated to its $r$-neighborhood by normalized partial
+trace. We will use the periodic circuit approximation of the same
+unitaries later. We require no numerical access to these constants.
+
+\begin{proposition}\label{prop:line}
+If the untwisted rings of every sufficiently large length divisible by
+some fixed $b$ have first spacing at least $\delta>0$, the line has
+exactly one ground state. Its gap is at least $\delta$.
+\end{proposition}
+\begin{proof}
+Group $b$ spins into one site. This changes neither the local algebra
+nor its time evolution. Center the rings on the origin and take a
+subsequence on which their ground states converge locally to $\omega$.
+Passing the finite variational inequality to the limit gives
+\[
+ \omega(X^*[H,X])\ \ge\ \delta
+       \big(\omega(X^*X)-|\omega(X)|^2\big)
+\]
+for every local $X$. In particular the represented Hamiltonian has
+simple vacuum and gap at least $\delta$.
+
+We first show that any other ground state $\sigma$ is normal in
+this representation. Its restriction $\sigma_L$ to the sites of the
+ring has
+\begin{equation}\label{eq:excess}
+ 0\le \sigma_L(H_L)-E_L\le C_0
+\end{equation}
+uniformly. To see this, write the fixed blocked interaction as the
+translates of a matrix $p_b$ on $r_b$ blocks (sum the $b$ original
+terms starting in the first block). For $L>2r_b$ write $H_L=I_L+W_L$,
+where $I_L$ sums terms entirely within the interval and $W_L$
+contains the $r_b-1$ terms wrapping around the ring. On the line let
+$B_L$ sum the $2(r_b-1)$ terms crossing the two ends.
+In an orthonormal basis of the interval use
+$A_i=|\psi_L\rangle\langle i|$. The map
+$\mathcal R(X)=\sum_i A_i^*X A_i$ replaces the interval by the ring
+vacuum in the state picture. Since $\sum_i A_i^* A_i=1$ and exterior
+terms are unchanged, the ground condition for $\sigma$ gives
+\[
+ 0\le\sum_i\sigma(A_i^*[H,A_i])
+ =\langle\psi_L,I_L\psi_L\rangle-\sigma_L(I_L)
+   +\sigma(\mathcal R(B_L)-B_L).
+\]
+Adding the wrap terms in the comparison with $E_L$ gives the uniform estimate
+\[
+ \sigma_L(H_L)-E_L\le 2\|B_L\|+2\|W_L\|
+ \le 6(r_b-1)\|p_b\|=:C_0 .
+\] This includes the case
+$r_b=1$. It uses no information about correlations across the ends.
+
+\paragraph{A common limit of both conjugations.}
+Extend $T_L$ by the identity off the centered interval of the doubled
+line, and put $\alpha_L=\operatorname{Ad}T_L$,
+$\beta_L=\operatorname{Ad}T_L^*$. Fix $A$ on a finite interval $I$.
+For each radius $R$ and all sufficiently large $L$, the ring
+neighborhood $I(R)$ agrees with the line neighborhood. By
+\cite[Supplement, (88), both directions]{LZ} the normalized partial
+trace onto $I(R)$ approximates either image of $A$ within
+$C|I|\|A\|e^{-cR}$ in norm, uniformly in $L$. The traced images belong
+to a fixed finite-dimensional ball of radius $\|A\|$. Pass to a common
+subsequence for both maps, every integer $R$ and a countable norm
+dense family of local tests, making these traced images converge.
+To specify the direction of the estimate, the sentence following
+(90) on PDF page 38 of \cite{LZ} explicitly extends (88) and (89)
+to inverse conjugations. There is also a direct check from (90).
+Writing $U_L=T_L^*$, that maximum controls \emph{both}
+$U_L A U_L^*$ and $U_L^* A U_L$ by the respective truncated
+conjugations. Each approximant has support in $I(1832s)$.
+For large $R$ choose the largest available dyadic $s$ with
+$1832s\le R$ (take $L$ large after $R$). Then
+$s>R/3664$. Subtracting the approximant before applying the identity map minus
+the normalized partial trace gives the asserted exponential error
+with possibly different constants.
+
+Explicitly, for $\chi_L$ equal to either $\alpha_L$ or $\beta_L$
+and $E_R$ the normalized partial trace onto $I(R)$, we have
+\[
+ \|\chi_L(A)-\chi_{L'}(A)\|\le
+ 2C|I|\|A\|e^{-cR}
+ +\|E_R\chi_L(A)-E_R\chi_{L'}(A)\|.
+\]
+First choose $R$ large and then $L,L'$ large along the selected
+subsequence. This proves the norm Cauchy assertion. Isometry extends this pointwise
+norm convergence to the full algebra, with isometric unital
+$*$-homomorphisms $\alpha,\beta$ as limits. In particular
+\[
+ \|\alpha_L\beta_L(A)-\alpha\beta(A)\|
+ \le \|\beta_L(A)-\beta(A)\|
+       +\|(\alpha_L-\alpha)(\beta(A))\|\longrightarrow0 .
+\]
+The same holds in the opposite order, so $\beta=\alpha^{-1}$.
+
+Write $\rho_0$ for the product vacuum state. By \eqref{eq:lz},
+$\omega\otimes\bar\omega=\rho_0\circ\alpha$.
+Let $\theta_L$ be $\sigma_L$ tensored with the conjugate ring
+vacuum state, extended by any fixed product state outside the interval.
+These states converge pointwise to $\theta=\sigma\otimes\bar\omega$
+by convergence on local observables and density. For every fixed
+finite set $F$ and all large $L$, \eqref{eq:lz} gives
+\[
+ \kappa\sum_{x\in F}\theta_L(\beta_L(Q_x))
+ \le\theta_L(\widehat H_L-2E_L)
+ =\sigma_L(H_L)-E_L\le C_0 .
+\]
+Each summand converges to $\theta(\beta(Q_x))$: the error from
+changing the operator is bounded by $\|\beta_L(Q_x)-\beta(Q_x)\|$,
+then the remaining test is fixed. Exhausting the line by finite sets
+now proves
+\[
+ \eta=\theta\circ\alpha^{-1},\qquad
+ \sum_{x\in\mathbb Z}\eta(Q_x)\le C_0/\kappa.
+\]
+
+Finite expected defect count implies normality in the product
+representation. In fact retain the marginal on $[-r,r]$ and use
+the vacuum outside. The result is normal, and on any finite
+enlargement the probability of a defect in the added sites is at
+most $p_r=\sum_{|x|>r}\eta(Q_x)$. Take $r$ large enough that
+$p_r<1$. Projecting those sites onto the
+vacuum and normalizing changes the state by at most $2\sqrt{p_r}$
+in trace norm, as seen by purifying. Comparing also the retained
+marginal gives distance at most $4\sqrt{p_r}$ to the stated replacement.
+This is uniform over local tests and hence holds in state norm.
+In the product representation each replacement has a density matrix
+$D_r$ obtained by tensoring the retained density with the outside
+vacuum projection. The representation is irreducible: on the basis
+of finite excitations the commutant of all local matrices is scalar,
+as is seen first by commuting with the increasing-interval vacuum
+projections, which converge strongly to the global vacuum projection,
+then using cyclicity. For any two replacements let $D=D_r-D_s$.
+Kaplansky density gives contractions from the observable algebra
+converging strongly to $\operatorname{sign}(D)$. Their pairings with
+$D$ converge to $\operatorname{Tr}|D|$ by finite-rank approximation
+(or directly since $D$ has finite rank). Thus
+\[
+ \|D_r-D_s\|_1
+ =\|(\operatorname{Tr}D_r\,\cdot)-(\operatorname{Tr}D_s\,\cdot)
+       \|_{\rm observables}
+ \le 4\sqrt{p_r}+4\sqrt{p_s}.
+\]
+The trace-norm limit is a density matrix representing $\eta$.
+The product representation composed with $\alpha$, with the same
+vacuum, is cyclic for $\omega\otimes\bar\omega$. By uniqueness of
+the cyclic representation it is unitarily equivalent to the tensor
+product of the two individual cyclic representations. Carrying the
+density matrix across that unitary and tracing out the second factor
+gives the desired density matrix for $\sigma$.
+
+For clarity, a normal ground state here must be the vacuum. The
+representation is irreducible since the doubled vacuum is pure.
+Let $K$ be the Hamiltonian of $\omega$. For any observable $A$,
+smear its time translates against a Schwartz function with Fourier
+transform $F(s)=\int f(t)e^{its}\,dt$ supported compactly in
+$(-\infty,0)$. The resulting $A_f$ satisfies
+$\sigma(A_f^*A_f)=0$ by positivity of the implementing generator
+in the ground representation of $\sigma$. By normality, bounded
+strong approximation and dominated convergence this also holds for
+any bounded operator in the representation of $\omega$ smeared
+under $e^{itK}$: use Kaplansky density before integrating.
+Taking $A=|\Omega\rangle\langle v|$ gives
+$A_f=|\Omega\rangle\langle v| F(-K)$. Varying $v$ and $F$ shows
+that the density matrix of $\sigma$ is supported in $\ker K$,
+which has dimension one.
+\end{proof}
+\section{From the line to rings with arbitrary symmetry twists}
+\label{sew:section}
+
+Write $K$ for the nonnegative GNS Hamiltonian of the infinite chain,
+normalized by $K\Omega=0$. The interaction consists of translates of
+a self-adjoint term of fixed finite range, with finite on-site
+dimension at least two. A symmetry $g$ acts by the same on-site unitary
+at every site and preserves the term. A twist on a ring means applying
+this symmetry on the right part of each term crossing a chosen cut.
+Changing the cut is a unitary equivalence by rotating the intervening
+interval. Write $H_{n,g}$ for this Hamiltonian, $E_{n,g}$ for its
+bottom energy and $\gamma_{n,g}$ for its first spacing, counted with
+multiplicity.
+
+\begin{theorem}\label{sew:theorem}
+Suppose there is just one ground state $\omega$ on the line and
+$\gamma=\inf\operatorname{spec}(K|_{\Omega^\perp})>0$.
+Then $\gamma_{n,g}\longrightarrow\gamma$ uniformly in $g$.
+In particular the ground level is eventually simple, including for
+odd lengths. In fact the distance functions of
+$\operatorname{spec}(H_{n,g}-E_{n,g})$ converge uniformly on compact
+sets to the distance function of $\operatorname{spec}K$, uniformly
+in $g$.
+If the ground state is unique and $\gamma=0$, the first spacings
+still converge uniformly to zero.
+\end{theorem}
+
+\begin{proof}
+Suppose first that $\gamma>0$. We use three facts about the vacuum
+representation.
+First, the vacuum representation is irreducible. Indeed if $T$
+commutes with the algebra, then $T\Omega$ is perpendicular to the
+positive spectral space of $K$. To see this, smear an observable $Y$
+under time evolution against a Schwartz function $f$ with
+$F(s)=\int f(t)e^{its}\,dt$ smooth and compactly supported in
+$(0,\infty)$. The smeared observable $Y_f$ satisfies
+$Y_f\Omega=F(K)Y\Omega$ and $Y_f^*\Omega=0$. Hence
+$\langle Y_f\Omega,T\Omega\rangle=0$. Such vectors span a dense
+subspace of the positive spectral space by cyclicity. Since the kernel
+is simple and $\Omega$ cyclic, $T$ is scalar. Thus $\omega$ is pure.
+It is translation and symmetry invariant by uniqueness.
+Correlations of fixed local observables factorize at large
+separation. Any weak operator limit point of translates escaping to
+infinity commutes with all local observables and hence is scalar.
+Its expectation specifies the scalar.
+
+\paragraph{Splitting at a cut.}
+Second, we use the split property of Matsui
+\cite[Corollary~1.6 and Section~2]{Matsui}. We give a direct
+verification in this setting to specify the input precisely.
+We use only the infinite-volume factorization of
+\cite[Theorem~3.1]{Ukai}, corresponding to the input stated in
+\cite[Lemma~4.1]{Matsui}. The chain has full matrix site algebras,
+bounded finite-range terms and a simple gapped vacuum. An admissible
+lattice decay function is $(1+|x-y|)^{-2}$: summability is immediate,
+and splitting its convolution according to which distance is at
+least $|x-y|/2$ gives the convolution bound.
+
+Let $I=[1,N]$, let $P$ be the vacuum projection and let $\sigma_N$
+be the product of the vacuum marginals on $I$ and its complement.
+Here the splitting for a \emph{finite} interval is automatic since
+its algebra is a full matrix algebra. In this representation $\sigma_N$
+is normal, with $p_N=\sigma_N(P)=\sum_j\lambda_j^3$ for the eigenvalues
+of the interval marginal, by Schmidt decomposition
+\cite[(13)]{Ukai}.
+Use an integer range bound $r\ge1$. For each large integer $\ell$
+and $N>2w$, $w=3\ell+r$, the cited factorization gives commuting
+projections $L,R$ on the outside and inside respectively, and a
+contraction $B$ on the union $Y$ of the two strips of width $2w$
+centered at the ends, with
+\[
+ \|BLR-P\|\le \epsilon_\ell,\qquad
+ \epsilon_\ell=C e^{-c\ell}.
+\]
+The boundary-size factor in that theorem is polynomial in $\ell$
+and has been absorbed in the exponential. The exterior projection
+acts on the complementary tensor factor.
+Since $\|LR\Omega\|\ge1-\epsilon_\ell$, both projections have
+vacuum expectation at least $1-2\epsilon_\ell$. Hence
+$\sigma_N(1-LR)\le4\epsilon_\ell$. With $E=B^*B$, using the
+seminorm $\|X\|_\rho=\rho(X^*X)^{1/2}$ gives
+\[
+ \sqrt{\omega(E)}\ge 1-\epsilon_\ell-\sqrt{2\epsilon_\ell},
+ \qquad
+ \sqrt{\sigma_N(E)}\le\sqrt{p_N}+\epsilon_\ell+2\sqrt{\epsilon_\ell}
+\]
+by writing $B=BLR+B(1-LR)$.
+
+If $p_N$ tends to zero on a subsequence, fix $\ell$ first.
+The binary measurement with effect $E$ on $Y$ then has success
+probability at least $1/2$ in $\omega$ and at most
+$16\epsilon_\ell$ in $\sigma_N$ for sufficiently large $N$ on it.
+By data processing of finite-dimensional relative entropy, with
+$S$ denoting marginal entropy in natural units,
+\[
+ S(Y\cap I)+S(Y\setminus I)-S(Y)
+ =D(\omega_Y\Vert(\sigma_N)_Y)
+ \ge \tfrac12\log(1/(16\epsilon_\ell))-\log 2 .
+\]
+Indeed the binary entropy is at most $\log 2$. Write $S_j$ for
+the entropy of $j$ consecutive sites. On taking $N\to\infty$
+along the subsequence the left side tends to $4S_w-2S_{2w}$ by
+the factorization of distant correlations proved above and
+finite-dimensional continuity at fixed $w$. This is $o(w)$ as
+$\ell\to\infty$ since subadditivity gives a limit for $S_j/j$.
+The right side grows linearly, a contradiction.
+
+Consequently $p_N$ is bounded below by a positive constant for
+all sufficiently large $N$. The pure-state trace distance bound
+gives $\|\sigma_N-\omega\|\le2\sqrt{1-p_N}$, uniformly below two.
+On local observables $\sigma_N$ converges to the product of the two
+half-chain marginals, so that product too has distance strictly below
+two from $\omega$. Both half-chain von Neumann algebras are factors:
+their centers commute with the full irreducible algebra. Restriction
+to the cyclic subspace of the corresponding marginal is a nonzero
+normal representation of a factor and preserves factoriality.
+The product of the marginals is therefore a factor state. Disjoint
+representations give states at distance two (their central supports
+in the bidual are orthogonal). Nondisjoint factor representations
+are quasi-equivalent, since every nonzero subrepresentation of a
+factor representation is quasi-equivalent to it. This proves split
+without requiring entropy to be monotone under inclusion of regions.
+
+By split the two commuting von Neumann
+algebras generate their spatial tensor product, and purity makes the
+result a type I factor. Thus the factors are type I with scalar
+centres, and they act with no residual multiplicity.
+Translation identifies the corresponding half representations at
+different cuts. The on-site symmetry on either half is spatial there
+because the full symmetry implementer preserves the half factor and every
+automorphism of a type I factor is inner.
+
+\paragraph{Local core.}
+Third, local vectors $X\Omega$ are a graph core for $K$, also on two
+independent lines. They are dense and invariant under the generator
+because $KX\Omega=[H,X]\Omega$, where $[H,X]$ is the finite sum of
+commutators. They are analytic vectors. After $j$ commutators the
+support lies in an interval of length at most $C_X+Cj$, giving
+$\|\operatorname{ad}_H^j(X)\|\le C_X' C_0^j j!$ with a common $C_0$.
+Indeed the product $\prod_{i<j}(C_X+Ci)$ is bounded by a constant times
+$C^j j!$ times a fixed polynomial in $j$, absorbed by doubling $C$.
+For completeness, if $\xi$ is orthogonal to all $(K+i)X\Omega$,
+then the real-analytic function
+$\langle \xi,e^{itK}(K+i)X\Omega\rangle$ vanishes to every order at
+zero, hence vanishes identically. Uniqueness of Fourier transforms
+of finite measures and division by $s+i$ give
+$\langle \xi,X\Omega\rangle=0$. Thus $(K+i)$ maps the local vectors
+to a dense subspace, as required. The same commutator bounds imply
+uniqueness of the dynamics specified on local observables by expanding
+for a common short time and iterating.
+
+\paragraph{Local limits on rings.}
+Diagonalize the twisted translation and $H_{n,g}$ simultaneously.
+The former is translation followed by the on-site change moving the
+twist back to its original location. On windows translated without
+crossing the twist it acts as ordinary translation. Every sequence
+of these normalized joint eigenvectors of excess energy $O(1)$ has
+local limit $\omega$ in windows a diverging distance from the twist.
+To see this, let $\nu$ be a subsequential limit. For local $Y$ and
+small $t>0$ apply the channel with Kraus operators
+$\sqrt t Y$ and $(1-tY^*Y)^{1/2}$ to each of order $n$ translated
+copies of its support away from the twist, separated by more than
+the interaction range. The energy changes add exactly and are equal.
+The total decrease is at most the initial excess, so the limiting
+single-copy change is nonnegative. Its derivative at zero equals
+$\operatorname{Re}\nu(Y^*[H,Y])$. Stationarity gives
+$\nu([H,Y^*Y])=0$, so this quantity is real even before taking the
+real part. This proves the ground-state condition, whence $\nu=\omega$.
+For any fixed number of orthonormal such eigenvectors, the matrix of
+a local observable converges to its expectation times the identity.
+Indeed any unit vector in their span has a state dominated by the
+sum of their states, so each limit is dominated by a finite multiple
+of the pure state $\omega$. Apply polarization.
+
+\paragraph{Crossing the two connections.}
+Start on two independent infinite lines with joint vacuum $\Phi$ and
+generator $K_2=K\otimes 1+1\otimes K$. Interchange the right halves
+at the two origins, using the unitary involution $S$ that swaps the two
+right tensor factors. Let $D$ be the change in the interactions,
+the crossed terms minus the original ones. Only finitely many terms
+at the two cuts contribute.
+
+We give the domain argument. If a self-adjoint $P$ generates unitaries implementing the original dynamics
+and $D$ is a bounded self-adjoint local perturbation, then $P+D$
+is self-adjoint on $\operatorname{Dom}P$. Every local observable
+preserves that domain and has the perturbed commutator there:
+for $P$ this follows by differentiating its adjoint action on the
+observable in norm and its unitary group on a domain vector.
+For $P+D$ just add the bounded commutator. Repeated commutators
+are local. The same factorial estimate as above identifies the
+adjoint action of $e^{it(P+D)}$ on local observables with the
+perturbed dynamics. Indeed one can integrate each successive
+derivative on domain vectors, bounding the order-$j$ remainder by
+$|t|^j$ times the order-$j$ commutator norm divided by $j!$.
+This determines the action first for short times and then for all
+times. Here the perturbed geometry is just a relabelling of chains.
+
+Apply this with $P=K_2$. Relabelling the two right halves gives the
+same dynamics implemented by $S e^{itK_2} S$. The two groups have
+scalar relative unitary for each $t$, since their adjoint actions
+agree in an irreducible representation. These scalars form a
+continuous character $e^{itc}$ by the group laws. By uniqueness
+of self-adjoint generators,
+$SK_2S=K_2+D+c$ including equality of domains. Conjugate again and
+use $SDS=-D$ to obtain $2c=0$. In particular $S\Phi$ belongs to
+$\operatorname{Dom}K_2$ and $(K_2+D)S\Phi=0$.
+Boundedness of $D$ makes the two graph norms equivalent. No
+invariance of the local vector core under $S$ is required. Given $\epsilon>0$, choose a local
+operator $X$ on two fixed windows by the graph core property, so that
+\begin{equation}\label{sew:tests}
+ \bigl|\|X\Phi\|-1\bigr|<\epsilon,\qquad
+ \|([K_2,X]+DX)\Phi\|<\epsilon.
+\end{equation}
+These are tests involving only local observables, including the
+squared residual. No operator-norm approximation to $S$ is needed.
+
+\paragraph{Inserting a ring.}
+On the line representation tensored with the ring set
+\[
+ A=K\otimes 1+1\otimes(H_{n,g}-E_{n,g}),\qquad B=A+D .
+\]
+Here the cuts are at the line origin and on the ring opposite the
+twist. Crossing inserts the opened ring in the line. For all large
+$n$ the change is the same local $D$ as above.
+That is, every interaction crossing one cut keeps its left portion
+and is relabelled on its right portion by following the other chain.
+We claim $B$ is
+unitarily equivalent to $K+b$ for some real $b=b_{n,g}$.
+In the split representation the factors in order are now the left
+half, $n$ individual spins, and the right half. To identify this
+with the vacuum representation, split the vacuum line at the first
+cut, then factor out its next $n$ spins. The representation of the
+remaining right tail is the irreducible right half representation
+at that translated cut, hence equivalent to the original right half
+by translation. The twist is removed by rotating all sites to its
+right, a spatial operation by the half-chain implementation proved in the splitting argument. The resulting
+dynamics is the original line dynamics. More precisely, in this
+identification the adjoint action of $e^{itB}$ on every local matrix
+agrees with that of $e^{itK}$ by the preceding bounded perturbation
+argument with $P=A$. The relative unitary is again a continuous
+scalar character, hence the identified generator equals $K+b$
+on $\operatorname{Dom}K$. This gives simplicity of the bottom $b$.
+
+To compare bottoms, take a normalized ground vector of $B$ and
+describe its neighborhoods at the two new junctions in the order
+of the inserted line. Its joint local limit is the product vacuum,
+since the two junctions are $n$ sites apart. One neighborhood may
+have a simultaneous symmetry rotation on all its sites. Invariance
+and factorization still give the same limit, uniformly for varying
+rotations by compactness on each finite window. In these coordinates
+the change from $B$ to $A$ is again exactly the crossed-minus-original
+rule, computed before gauging away the remote twist. More explicitly,
+denote the original line and ring neighborhoods by $(L_1,R_1)$
+and $(L_2,R_2)$, listing the pieces to the left and right of each cut.
+The new neighborhoods are $(L_1,R_2)$ and $(L_2,R_1)$. In that order
+exchanging the two right pieces restores the original bonds, so
+$A-B$ has exactly the formula for $D$ on the new neighborhoods.
+Use the same
+$X$ in these coordinates. Explicitly, for the ground vector $\Psi$
+of $B$, the residual is
+\[
+ (A-b)X\Psi=([B,X]+(A-B)X)\Psi .
+\]
+The commutator uses only the two fixed windows enlarged by the
+interaction range. The two local tests
+in \eqref{sew:tests} give a vector of norm at least $1-\epsilon-o(1)$ with residual
+at most $\epsilon+o(1)$ for $A-b$. Since $A\ge0$, this yields
+$\liminf b\ge0$ upon sending $\epsilon$ to zero.
+
+In the other direction take line vacuum times a ring joint
+eigenvector of bounded excess $\lambda_n$. The tests in \eqref{sew:tests}, now in
+the original coordinates, give a vector of norm at least
+$1-\epsilon-o(1)$ with residual at most $\epsilon+o(1)$ for
+$B-\lambda_n$. For $\lambda_n=0$ this yields $\limsup b\le0$.
+Thus $b\to0$, and all bounded limit points of the ring excess
+spectra lie in $\operatorname{spec}K$.
+
+\paragraph{Multiplicity and the opposite inclusion.}
+Consider a subsequence with bounded first spacing. Use the forward
+construction on the first two joint eigenvectors. The resulting two
+vectors have Gram matrix $\|X\Phi\|^2 I_2+o(1)$ by the local matrix
+limit. In their span there is a unit vector perpendicular to the
+ground vector of $B$. Writing it as a linear combination of the
+two vectors, the coefficient norm is at most
+$(1-\epsilon-o(1))^{-1}$. The residual bounds on the two columns
+and the Gram estimate give
+$b+\gamma\le\gamma_{n,g}+O(\epsilon)+o(1)$ by the variational
+principle. This excludes extra levels collapsing onto zero.
+
+For each $\lambda\in\operatorname{spec}K$ take a unit vector in a
+small spectral interval about $\lambda$, then approximate it to
+arbitrary graph-norm tolerance by a local $Y\Omega$ using
+the graph core. Apply $Y$ far from the twist to a joint ring ground
+vector. Its norm and residual are again local tests, converging to
+those on the line. Therefore the distance from $\lambda$ to the
+ring excess spectrum tends to zero. Taking $\lambda=\gamma$ yields
+the reverse spacing inequality. The two spectral inclusions imply
+pointwise convergence of distance functions, since zero belongs to
+all these spectra, and the common Lipschitz constant one gives
+compact-uniform convergence. The proof works along any sequence
+of twists.
+
+Finally, for $\gamma=0$ only the local core and the single-vector
+ring limit are needed, neither of which uses the split property or
+purity. For any $\eta>0$ choose a local $Y$ with $\omega(Y)=0$,
+$\|Y\Omega\|=1$ and $\langle Y\Omega,KY\Omega\rangle<\eta$, by
+centering and normalizing a core approximation in $\Omega^\perp$.
+Apply $Y$ to a joint ring ground vector away from the twist and
+subtract its component along that vector. Its squared norm tends to
+one and its excess energy to $\omega(Y^*[H,Y])<\eta$. The variational
+principle gives the assertion.
+\end{proof}
+\section{An effective perturbation bound in the product frame}
+\label{flow:section}
+
+We quantify the spectral flow argument of \cite[Supplement, Sec.~III.B,
+in particular (47)]{LZ}. The local dimension may be very large after
+blocking. The estimate below is independent of that dimension and costs
+only a polynomial in the interaction norm. We retain the initial gap
+estimate separately from the energy cost per defect.
+
+\begin{theorem}\label{flow:stability}
+On a ring of at least three finite-dimensional sites let
+$G=\sum_x G_x$ and $V=\sum_x V_x$ up to additive scalars, with
+self-adjoint terms supported on $\{x,x+1\}$ of norms at most $M$
+and $\varepsilon$, respectively. Let $\Omega=\bigotimes_x\Omega_x$
+be a unit product vector with unit factors,
+$P=|\Omega\rangle\langle\Omega|$, and
+$N=\sum_x (1-|\Omega_x\rangle\langle\Omega_x|)$, with identities
+understood on the other sites. Suppose
+\[
+ G\Omega=0,\qquad G\ge k N,\qquad G\ge g(1-P),\qquad k,g>0 .
+\]
+For $0<h<g$ set
+\begin{equation}\label{flow:constant}
+ C=C(M,h)=10^{19}(1+24/h)\big(1+1152(M+1)/h\big)^8 .
+\end{equation}
+If $\varepsilon C<\min\{1,k(1-h/g)\}$, then for every $0\le s\le1$
+the ground state of $G+sV$ is simple and the gap is at least
+$g(1-s\varepsilon C/k)>h$.
+\end{theorem}
+
+\begin{proof}
+Scalar changes to $V$ have no effect, so take $V=\sum_x V_x$.
+Write $d$ for ring distance and $B_r(x)$ for the closed ball.
+For an operator $A$ put
+\[
+ c_y(A)=\sup_{u_y}\|[A,u_y]\|,\qquad
+ L_{p,x}(A)=\sum_y (1+d(x,y))^p c_y(A),
+\]
+where $u_y$ ranges over one-site unitaries. Let $E_X$ be normalized
+partial trace outside $X$, tensored with the identity. Successive
+one-site unitary averages and telescoping give
+\begin{equation}\label{flow:twirl}
+ \|A-E_X A\|\le\sum_{y\notin X}c_y(A).
+\end{equation}
+For $T_Z$ supported on $Z$, subtracting $E_{Z^c} A$ from $A$ yields
+\[
+ \|[A,T_Z]\|\le 2\|T_Z\|\sum_{y\in Z}c_y(A).
+\]
+
+\smallskip\noindent
+\textit{Propagation.}
+For $\dot A=i[K(t),A]$ with continuous self-adjoint interactions
+$K(t)=\sum_Z K_Z(t)$ define
+\[
+ R_{yz}(t)=4\sum_{Z\ni y,z}\|K_Z(t)\|.
+\]
+In the evolution equation for $[A,u_y]$ the homogeneous term
+$i[K,[A,u_y]]$ generates an isometry. The other term involves
+$[A,[K_Z,u_y]]$ for $Z\ni y$, so the preceding commutator estimate
+gives, for $t\ge0$,
+\[
+ c_y(A(t))\le c_y(A(0))+
+ \int_0^t\sum_z R_{yz}(u)c_z(A(u))\,du .
+\]
+For any nondecreasing submultiplicative weight $w$ on distances,
+the weighted sum $\sum_y w(d(x,y))c_y$ thus grows by at most
+$\exp(\int_0^t b(u)\,du)$, where
+$b(u)=\max_z\sum_y w(d(y,z))R_{yz}(u)$. This follows by the
+triangle inequality and Gronwall's inequality. Reversing time
+or changing the sign of the interaction uses the same bound.
+
+Set $H_s=G+sV$ and $J=M+1$, so each edge term of $H_s$ has norm
+at most $J$. For $\tau_t(A)=e^{itH_s}Ae^{-itH_s}$ and $A$ on
+$\{x,x+1\}$, take $w(r)=e^r$. Then $b\le16eJ\le48J$ and the
+initial weighted sum is at most $8\|A\|$. Put $v=48J|t|$. We get
+\begin{equation}\label{flow:moment}
+ L_{7,x}(\tau_t(A))\le 2\cdot10^7(1+v)^8\|A\|.
+\end{equation}
+Indeed at distances $r\le2v$ use $c_y\le2\|A\|$ on at most
+$1+4v$ sites. For $r>2v$ use the exponential sum bound and
+$(1+r)^7 e^{-r/2}\le e^{1/2}2^7\,7!$.
+
+\smallskip\noindent
+\textit{Filtering.}
+Put $a=h/24$, $f(u)=(\sin(u)/u)^{12}$ with $f(0)=1$,
+and define
+\[
+ w(t)=a f(at)\bigg/\int_{\mathbb R} f(u)\,du,\qquad
+ W(t)=\int_{-\infty}^t w(u)\,du-\mathbf 1_{[0,\infty)}(t).
+\]
+The Fourier transform of $w$ is supported in $[-h/2,h/2]$ since
+$\sin u/u$ is the characteristic function of the uniform law
+on $[-1,1]$. Here $\int f\ge2(5/6)^{12}>1/5$ by restriction to
+$[-1,1]$. The bound $f(u)\le\min(1,|u|^{-12})$ gives
+\[
+ \int_{\mathbb R} (1+48J|t|)^8\big(w(t)+|W(t)|\big)\,dt
+ \le 10^4(1+1/a)(1+48J/a)^8.
+\]
+In fact integration of each tail of $w$ bounds the left side by
+$\int (1+|t|)(1+48J|t|)^8w(t)\,dt$. After the substitution $u=at$,
+use $\int (1+|u|)^9 f(u)\,du\le 2^{10}(1+1/2)$.
+
+For fixed $s$ let $F_s(A)$ and $D_s(A)$ be the integrals of
+$\tau_t(A)$ against $w$ and $W$, respectively. With
+$B=10^{12}(1+1/a)(1+48J/a)^8=C/10^7$, the norm and the
+$L_{7,x}$ seminorm of each of $F_s(V_x),D_s(V_x)$ are bounded by
+$\varepsilon B$ by \eqref{flow:moment}. Integration by parts gives
+\begin{equation}\label{flow:filter}
+ F_s(A)= A+i[D_s(A),H_s].
+\end{equation}
+
+\smallskip\noindent
+\textit{Transport.}
+Let $\dot U_s=iU_sD_s(V)$, $U_0=1$. To bound conjugation by $U_s$,
+expand each $D_s(V_x)$ by telescoping the expectations $E_{B_r(x)}$
+starting at $r=0$ and ending when the ball fills the ring.
+The term at zero has norm at most $\varepsilon B$. At $r\ge1$
+the term has norm at most $2\varepsilon B r^{-7}$ by
+\eqref{flow:twirl}. For $w(r)=(1+r)^3$ the preceding propagation
+bound for this generator has
+\[
+ b\le4\varepsilon B
+ \left(1+2\sum_{r\ge1}(2r+1)^5r^{-7}\right)
+ \le4000\varepsilon B<1 .
+\]
+Indeed for each $z$ at most $2r+1$ centers contribute at radius
+$r$, each with at most $2r+1$ sites and diameter at most $2r$.
+For fixed $s$, $Y_t=U_{s-t}^*U_s$ obeys
+$Y_0=1$, $\dot Y_t=iD_{s-t}(V)Y_t$ and $Y_s=U_s$.
+Apply the propagation bound to $Y_t F_s(V_x)Y_t^*$ for $0\le t\le s$.
+Consequently for $A_x=U_s F_s(V_x)U_s^*$ we have
+\begin{equation}\label{flow:prop}
+ \|A_x\|\le\varepsilon B,\qquad L_{3,x}(A_x)\le3\varepsilon B .
+\end{equation}
+
+\smallskip\noindent
+\textit{Relative bound.}
+Work on the initial interval where the ground level of $H_s$ is
+simple and the gap exceeds $h$. Write $e_s$ for the ground energy.
+Each $F_s(V_x)$ commutes with the ground projection by the Fourier
+support. By \eqref{flow:filter},
+$(U_sH_sU_s^*)'=U_sF_s(V)U_s^*$ commutes with the instantaneous
+ground projection of $U_sH_sU_s^*$. This projection is therefore
+constant, equal to $P$. Indeed differentiation of the commutation
+relation shows that the projection derivative commutes with the
+Hamiltonian, while differentiation of idempotence makes the
+derivative off-diagonal across the isolated level. Thus
+\[
+ (U_s(H_s-e_s)U_s^*)'=\sum_x A_x^0,\qquad
+ A_x^0=A_x-\langle\Omega,A_x\Omega\rangle\,1,\qquad A_x^0\Omega=0 .
+\]
+Telescope $A_x^0$ on the same balls, this time by taking vacuum
+expectations on the complement. Every term is self-adjoint and
+annihilates the vacuum on its support. Its norm is at most
+$2\varepsilon B$ at zero, and at most $6\varepsilon B r^{-3}$
+at radius $r\ge1$. For the latter subtract $E_{B_{r-1}(x)}A_x^0$
+inside the difference of the two contractions, and apply
+\eqref{flow:twirl} and \eqref{flow:prop}.
+In either sign such a term is bounded above by its norm times the
+number of defects on its ball, since that number dominates the
+complement of the local vacuum projection. Summing yields
+\[
+ \pm\sum_x A_x^0\le
+ \varepsilon B\left(2+6\sum_{r\ge1}(2r+1)r^{-3}\right)N
+ \le \varepsilon C N .
+\]
+Integrating and using $N\le G/k$ gives
+\[
+ U_s(H_s-e_s)U_s^*\ge G-s\varepsilon C N
+ \ge (1-s\varepsilon C/k)G.
+\]
+On $1-P$ the resulting lower bound is strictly greater than $h$,
+uniformly up to time one. Continuity of the two lowest eigenvalues
+excludes a first exit from the interval, proving the theorem.
+\end{proof}
+\section{A finite lower certificate}\label{sec:window}
+
+We now give the test. Fix a positive rational target $h$.
+All the matrices appearing in a test have finite size. The constants
+in \eqref{eq:lz} are not parameters of the test.
+
+\paragraph{A periodic change of basis.}
+Double the input interaction as in Section~\ref{sec:line}.
+Choose a periodic finite-depth unitary circuit on the doubled line.
+Each layer is specified by finite gates on disjoint intervals, repeated
+with a common period, with algebraic complex entries. Group $b$ consecutive
+doubled sites into a block, where $b$ is a multiple of the period.
+Take $b$ larger than the original term length plus twice the sum
+of the maximum gate lengths in the layers. Then each conjugated term
+is supported in at most two consecutive blocks. Use the interval
+obtained by propagating the original support through the circuit,
+without testing matrix entries for exact zero. Assign the term to
+the edge starting at the leftmost block of that interval.
+Adding the terms assigned to a single edge gives a two-block
+matrix $a$. On every sufficiently large ring of blocks the sum of its
+translates is unitarily equivalent to $\widehat H_{bL}$, where $L$
+is the number of blocks. This follows by repeating each circuit layer
+on the ring. Subtract a scalar from $a$ to make its expectation in the
+two-block vacuum zero.
+
+\paragraph{The vacuum column.}
+Use $|0\rangle$ for the first computational basis vector of a block
+(the product of the microscopic reference vectors), and put
+$q=1-|0\rangle\langle0|$. Write, in tensor notation,
+\[
+ a|00\rangle = u\otimes |0\rangle + |0\rangle\otimes v + w,\qquad
+ u,v\in\operatorname{ran}q,\quad w\in\operatorname{ran}(q\otimes q).
+\]
+With $D(u)=|u\rangle\langle0|+|0\rangle\langle u|$ define
+\begin{align*}
+ a' &= a-D(u)\otimes 1+1\otimes D(u),\\
+ z &= a'|00\rangle=|0\rangle\otimes(u+v)+w,\\
+ V_* &= |z\rangle\langle00|+|00\rangle\langle z|,\qquad j=a'-V_* .
+\end{align*}
+The sum of translates of $a'$ equals that of $a$ by cancellation.
+Thus $j$ annihilates $|00\rangle$ and the only perturbation costs
+$\|V_*\|=\|z\|$ per edge. We do not need $u$ or $v$ separately small.
+
+\paragraph{Window test.}
+For an edge matrix $t$ of zero vacuum expectation, let $l(t)$
+be its compression in the vacuum on the left site and $r(t)$ that
+on the right site. The compression of the chain to an interval of
+$m\ge2$ blocks, with vacuum outside, is
+\[
+ W_m(t)= l(t)_1+\sum_{i=1}^{m-1}t_{i,i+1}+r(t)_m .
+\]
+Write $N_m=\sum_{i=1}^m q_i$ and $R_m=1-|0^m\rangle\langle0^m|$.
+Choose rationals $M,\varepsilon,k>0$, $g>h$. Accept if
+\begin{gather}
+ \|j\|<M,\qquad \|z\|<\varepsilon,\qquad
+ \varepsilon C(M,h)<\min\{1,k(1-h/g)\},\label{eq:small}\\
+ W_m(j)> g R_m+(k+2M/m)N_m
+ \quad\text{on }\operatorname{ran}R_m .\label{eq:finite}
+\end{gather}
+Here $C$ is the explicit polynomial in \eqref{flow:constant}.
+All these inequalities are strict. In \eqref{eq:finite} both sides
+annihilate the omitted vector identically.
+
+\begin{proposition}[Soundness]\label{prop:sound}
+An accepting test implies uniqueness on the line and bulk gap
+strictly greater than $h$.
+\end{proposition}
+\begin{proof}
+On a ring of $L>m+1$ blocks put $G=\sum_i j_{i,i+1}$,
+$N=\sum_i q_i$ and $R=1-|0^L\rangle\langle0^L|$.
+Sum \eqref{eq:finite} over all translates, extending it non-strictly
+to the local vacuum. The sum of the $N_m$ terms is $mN$, and
+the sum of the $R_m$ terms is at least $mR$: every nonempty
+configuration of defects meets at least $m$ windows. By direct counting,
+\[
+ \sum_i W_m(j)_i=(m-1)G+\sum_i\big(l(j)_i+r(j)_i\big).
+\]
+The last sum is bounded above by $2MN$ since each compression
+annihilates the vacuum. Hence $(m-1)G\ge mgR+mkN$.
+Theorem~\ref{flow:stability} applies to the sum of the $V_*$ terms
+and gives a simple ground level with spacing uniformly greater than $h$.
+Doubling preserves the first spacing counted with multiplicity.
+Proposition~\ref{prop:line} gives the assertion.
+\end{proof}
+
+\begin{theorem}[Completeness]\label{thm:complete}
+Suppose the line has a unique ground state with gap $\gamma>0$.
+For every rational $0<h<\gamma$ there is an accepting test.
+\end{theorem}
+\begin{proof}
+By Theorem~\ref{sew:theorem} the original large rings have a simple
+ground state and a uniform positive gap. Choose $h<g<g_1<\gamma$
+with $g$ rational. Their gaps are eventually at least $g_1$.
+In the frame \eqref{eq:lz}, convex combination of the bounds by
+$g_1$ times the nonvacuum projection and by $\kappa N_L$ gives
+fixed $\eta,k>0$, with $k$ rational, such that
+\begin{equation}\label{eq:buffer}
+ K_L\ \ge\ (g+\eta)(1-|o^L\rangle\langle o^L|)+3k N_L .
+\end{equation}
+Here $L$ counts doubled microscopic sites.
+
+\paragraph{Passing to periodic gates on one interval.}
+Use \cite[Supplement, Theorem V.1, (90), and its proof,
+Steps 1--3]{LZ} at the increasing scales $s=2^j r_0$.
+There is a truncated circuit for $T_L$ (the inverse of the truncated
+preparation). For each doubled microscopic term the conjugation
+error in norm is at most $C_1 e^{-c_1s}$, whenever $L$ is at least
+a fixed multiple of $s$. In detail put $V_{L,s}=U_{L,<s}^*$,
+where $U_{L,<s}$ is the truncated preparation of \cite{LZ}.
+The second entry of the maximum in (90) gives exactly
+\[
+ \|T_L p_x^{\rm dbl} T_L^*-
+ V_{L,s} p_x^{\rm dbl} V_{L,s}^*\|\le C_1 e^{-c_1s}
+\]
+for the sum $p_x^{\rm dbl}$ of the two copy terms starting at $x$.
+Taking adjoints of the gates and reversing the order of layers
+preserves their lengths and periods. Each layer has period $448s$ outside a
+seam of width $O(s)$, with the same gates at all sufficiently large
+sizes. The sum of maximum gate lengths over the layers is $O(s)$:
+the initial circuit has bounded size and each dyadic correction is
+a bounded number of layers with gate lengths bounded by a constant
+times its scale. Even if alternating gates are separated into
+two layers of period $896r$ at a correction scale $r$, this period
+divides $448s$ since $r\le s/2$ and the scales are dyadic.
+Thus we can repeat the interior layers periodically
+on the line and choose a block width $b=O(s)$, a sufficiently large
+fixed multiple of $448s$, satisfying the support condition in the
+test. For the moment use these exact gates, without rounding.
+
+Take $m=s^2$ and a ring of $L=b(4m+10)$ sites, with $s$ large.
+Place $m$ consecutive aligned blocks far from the seam and let $J$
+embed their Hilbert space by appending the product vacuum elsewhere.
+With $a$ formed from the periodic interior circuit we have
+\begin{equation}\label{eq:compress}
+ \|J^*K_LJ-W_m(a)\|\le 2 C_1 L e^{-c_1s}=:\delta_s .
+\end{equation}
+Indeed center each exactly conjugated term by its vacuum expectation,
+which in sum subtracts $2E_L$. Replace these terms by the centered
+truncated conjugates, at cost at most twice the conjugation error.
+For precision let $S_s$ be the sum of maximum gate lengths of these
+layers and $E_s$ the exceptional strip. Both $S_s$ and the width
+of $E_s$ are $O(s)$. Choose the interval of $m$ blocks at distance
+greater than $2S_s+2r$ from $E_s$, possible since $L-mb=b(3m+10)$.
+Starting from a term of length $r$, enlarge its interval at each
+layer by the maximum gate length on each side. If the resulting
+interval meets the window, every gate used is outside $E_s$ and
+is a gate of the periodic extension, with the same alignment.
+Agreement follows layer by layer, including for terms originally
+outside the window. If this interval misses the window, the centered
+term compresses to zero. The same support bound applies to the
+periodically extended gates on the line. Thus the centered truncated
+sum after compression is exactly $W_m(a)$, including both partial
+edges. Only the change from $T_L$ to $V_{L,s}$ costs an error,
+at most $2C_1e^{-c_1s}$ per term for $L$ terms. In particular
+there is no approximation of an infinite sum by a volume-independent
+operator norm error. Only this polynomial-sized ring is being used.
+
+\paragraph{Removing creation terms.}
+The left operator inside the norm in \eqref{eq:compress},
+$J^*K_LJ$, kills the window vacuum. The one-defect components of
+$W_m(a)|0^m\rangle$ are $u+v$ at each site, including both endpoints
+because the exterior is compressed. The two-defect components are
+$w$ on each internal edge. These components are mutually orthogonal.
+Consequently
+\[
+ m\|u+v\|^2+(m-1)\|w\|^2\le\delta_s^2,\qquad
+ \|z\|\le\delta_s .
+\]
+The telescoping difference $a'-a$ cancels on the compressed window
+as well. Thus $\|W_m(j)-J^*K_LJ\|\le(m+2)\delta_s$.
+On compression the microscopic defect count dominates the block
+defect count, and the complementary vacuum projection becomes $R_m$.
+By \eqref{eq:buffer}, on $\operatorname{ran}R_m$ we get
+\[
+ W_m(j)\ \ge\ (g+\eta-(m+2)\delta_s)R_m+3k N_m .
+\]
+Each edge contains $O(b)$ bounded terms, so $\|j\|=O(s)$.
+Choose rational $M>\|j\|$ of order $s$. Then $2M/m\to0$, giving
+\eqref{eq:finite} strictly for large $s$. Since $C(M,h)$ grows
+only polynomially in $s$, a rational $\varepsilon>\delta_s$ satisfies
+\eqref{eq:small} for large $s$.
+
+\paragraph{Rounding with fixed slack.}
+Fix this one successful scale, the support pattern and all the
+rational parameters, before rounding any gate. Let $p_i$ be the
+doubled microscopic terms assigned to one edge, and let $n_i$ count
+gate occurrences in the finite sequence used to conjugate $p_i$,
+including repeated appearances of a gate type. If each gate changes
+in operator norm by at most $t$ to another unitary, telescoping the
+sequence and its adjoint costs at most $2t n_i\|p_i\|$ for that term.
+Centering gives the bound
+\[
+ \|\Delta a\|\le A_t=4t\sum_i n_i\|p_i\|.
+\]
+For example if there are $D_0$ layers with sum of maximum gate lengths
+$S$, then $n_i\le D_0(r+2S)$ by disjointness within each layer and
+the propagated support bound, where $r$ is the term length.
+The assignment of terms to edges is unchanged. Since
+$\|\Delta u\|\le A_t$ and $\|D(\Delta u)\|=\|\Delta u\|$,
+we have
+\[
+ \|\Delta a'\|\le3A_t,\quad \|\Delta z\|\le3A_t,\quad
+ \|\Delta j\|\le6A_t,\quad
+ \|\Delta W_m(j)\|\le6(m+1)A_t .
+\]
+The third estimate uses $\|\Delta V_*\|=\|\Delta z\|$.
+Choose $t>0$ so that $6(m+1)A_t$ is smaller than each of
+$M-\|j\|$, $\varepsilon-\|z\|$ and the least eigenvalue of the
+difference in \eqref{eq:finite} on the fixed nonvacuum space.
+This preserves both strict tests, since $M,\varepsilon,k,g,h$ stay
+fixed. Algebraic unitaries within $t$ exist by orthonormalizing
+nonsingular rational complex approximants. Repeat the same rounded
+gate for each occurrence of a type. The auxiliary comparison
+\eqref{eq:compress} was needed only to find strict slack before
+rounding. The search enumerates the rounded circuits directly and
+never needs to determine $t$, the auxiliary ring size or the
+unrounded gates.
+\end{proof}
+\section{Computing the gap}\label{sec:algorithm}
+
+Here and below the input consists of a finite on-site dimension,
+a finite term length and algorithms giving certified rational
+approximations to the real and imaginary parts of the self-adjoint
+interaction matrix, to any requested precision.
+
+\begin{proof}[Proof of the algorithmic assertions of Theorem~\ref{main}]
+Enumerate the choices in Section~\ref{sec:window}, including the
+positive rational $h$. Finite circuit patterns with a given period
+and disjoint gates in each layer can be checked combinatorially.
+The unitary equations for algebraic gates are decidable by real
+algebraic arithmetic. Alternatively one can enumerate gates by
+the orthonormalization construction in Theorem~\ref{thm:complete}.
+For fixed choices the strict tests \eqref{eq:small}--\eqref{eq:finite}
+are semidecidable by refining entry enclosures. For example verify
+positive definiteness by strict signs of the leading principal minors,
+using the fixed basis of nonvacuum configurations for the compression.
+A strict operator norm bound on a Hermitian matrix is two strict
+matrix inequalities. Dovetail all tests, giving each of the first
+$t$ tests $t$ steps at stage $t$. Keep zero and the running maximum
+of the accepted $h$'s. By Proposition~\ref{prop:sound} and
+Theorem~\ref{thm:complete} this increases to the gap under uniqueness,
+and stays zero if there are competing ground states. The first
+acceptance alone recognizes uniqueness with positive gap.
+
+For the other side, we give a compactness version of the upper
+certificate principle of \cite[Supplement, Section~2]{Xu}, to handle
+computable coefficients without exact equality tests.
+For rational $u>0$ test for a state satisfying
+\begin{equation}\label{eq:upper}
+ \alpha(X^*[H,X])\in\mathbb R,\qquad
+ \alpha(X^*[H,X])\ge u\big(\alpha(X^*X)-|\alpha(X)|^2\big)
+\end{equation}
+for every observable $X$ supported in $[-m,m]$, using a density
+matrix on $[-2m,2m]$ with $m$ larger than the range.
+Permit the term to vary over all self-adjoint matrices in a closed
+rational enclosure of entry width at most $2^{-m}$ containing the input.
+Self-adjointness is imposed by real linear constraints on the
+entries. The state matrix is positive of trace one. Its variance
+is nonnegative by Cauchy--Schwarz and is a real polynomial in the
+real and imaginary coordinates of that matrix and $X$.
+This is a finite real closed field problem with rational coefficients,
+so quantifier elimination decides feasibility. Infeasibility certifies
+$\gamma<u$ under uniqueness. Indeed the actual gapped state would
+satisfy all constraints if $\gamma\ge u$.
+Conversely, feasibility for arbitrarily large $m$ gives, by diagonal
+compactness, a state satisfying \eqref{eq:upper} for every local $X$
+for the exact input. It is a ground state, so under uniqueness it is
+$\omega$ and $\gamma\ge u$. Thus every strict rational upper bound
+is eventually certified. This argument does not impose translation
+invariance on the trial states.
+
+Search in parallel until the upper and lower bounds differ by less
+than the requested tolerance. If $\gamma=0$ the initial lower bound
+already suffices. The procedure makes no decision that a computed
+real equals zero. In particular, given a positive rational threshold
+and a promise of either zero gap or gap at least that threshold, the
+two cases are decidable under uniqueness.
+\end{proof}
+\section{An effective size threshold, uniform in the twist}
+\label{sew:rate-section}
+
+\begin{theorem}\label{sew:rate}
+Assume uniqueness on the line. From a computable interaction and
+a positive rational $\delta$, one can compute $n_0$ such that
+$|\gamma_{n,g}-\gamma|<\delta$ for all $n\ge n_0$ and every on-site
+symmetry twist $g$. The algorithm needs neither a description of the
+symmetry group nor a positive gap promise.
+\end{theorem}
+
+\begin{proof}
+Compute rational bounds $0\le l\le\gamma<u$ with $u-l<\delta$,
+choosing $l=0$ or $l<\gamma$. We certify the upper bound $u$ and,
+if $l>0$, the lower bound $l$ on the rings. All checks use the
+untwisted local interaction.
+
+For each integer $m$ larger than the interaction range use the size
+threshold $16(m+1)^2$. Write $I=[-2m,2m]$, $J=[-m,m]$.
+A trial line state is a density matrix $\alpha$ on $I$
+satisfying
+\[
+ \alpha(Y^*[H,Y])\in[0,\infty)\qquad (Y\text{ supported in }J).
+\]
+Every subsequential local limit of such states as $m\to\infty$
+is $\omega$ by uniqueness. The same tests hold in the marginal
+of any ring ground vector on $I$ away from the twist. For the upper
+bound search for a local $Y$ in $J$ such that, for all trial line states,
+\[
+ \alpha(Y^*[H,Y])<
+ u\big(\alpha(Y^*Y)-|\alpha(Y)|^2\big).
+\]
+This suffices by the variational principle. The local graph core gives
+a strict witness in $\omega$, even for $\gamma=0$, so by compactness
+it works at some finite stage.
+
+Suppose $l>0$. Find a rational $q$ with $l<q<\gamma$ and choose positive
+rationals $a<1<c$ and $e>0$ with $cl+2e<aq$.
+For instance, for a lower certificate at $l$ take $q$ midway
+between $l$ and the explicit bound $g(1-\varepsilon C/k)$
+in Theorem~\ref{flow:stability}, which passes to the line by
+Proposition~\ref{prop:line}.
+Use two more families of local data.
+\begin{enumerate}
+\item A state $\eta$ on two copies of $I$ whose two marginals pass
+the line test. Its only possible local limit is $\omega\otimes\omega$,
+since a pure marginal forces factorization.
+\item A unital completely positive map $\nu$ from observables on $I$
+to $2$-by-$2$ matrices. For each diagonal state $\nu_{ii}$ require
+that no channel on $J$ lowers the expected energy by more than $l/m$.
+Precisely, put $H_J^+$ equal to the sum of terms meeting $J$, and
+require for every unital completely positive map $T$ on $J$, extended
+by the identity,
+\[
+ \nu_{ii}\big(T(H_J^+)-H_J^+\big)\ge -l/m .
+\]
+\end{enumerate}
+If $\gamma_{n,g}\le l$ and $n\ge16(m+1)^2$, compression to the first
+two orthonormal joint eigenvectors of the twisted translation and
+Hamiltonian gives such a $\nu$ in the window opposite the twist.
+Indeed $m$ disjoint translates of $I$ fit away from the twist, and the
+corresponding identical energy changes add. In a subsequential local
+limit each diagonal state admits no lowering channel. Unitary variations
+of both signs give stationarity, and the two-Kraus variation in
+Theorem~\ref{sew:theorem} gives the ground condition. Thus both limits
+are $\omega$. Each unit vector gives a state through the limiting
+map, dominated by twice $\omega$ by the matrix trace bound.
+Purity and polarization therefore give
+$\nu(\cdot)\to\omega(\cdot)1_2$ locally.
+
+Search for a two-window local operator $X$ supported inside the two
+copies of $J$. With $D$ the crossing change of Section~\ref{sew:section}
+and $Z=[H_1+H_2,X]+DX$ on the two lines, require
+\[
+ a^2 1<\rho(X^*X)<c^2 1,\qquad \rho(Z^*Z)<e^2 1
+\]
+for all $\rho=\eta$ and all $\rho=\alpha\otimes\nu$, with the identity
+of the corresponding size. In the first case the inequalities
+are scalar. In the second they are inequalities of Hermitian
+$2\times2$ matrices, using the unital completely positive map
+\[
+ (\alpha\otimes\nu)(P\otimes Q)=\alpha(P)\nu(Q)\in M_2(\mathbb C)
+\]
+extended linearly. This is the composition of taking the state
+$\alpha$ on the first factor with applying $\nu$ on the second.
+In the limit it sends each fixed local test to the product vacuum
+expectation times $1_2$. Here $H_1+H_2$ denotes only the formal
+interaction in the commutator. These tests eventually succeed by
+\eqref{sew:tests} and the local limit assertions.
+
+To verify soundness, use $A,B,b$ of Section~\ref{sew:section} for any
+$n\ge16(m+1)^2$. In the reverse construction the ground vector of $B$
+at its two junctions gives admissible $\eta$, since both windows are
+away from the twist and each is locally a line. Its image by $X$ has
+norm at least $a$ and residual for $A-b$ at most $e$, so $b\ge-e/a$.
+If $\gamma_{n,g}\le l$, apply the forward construction to the line
+vacuum tensored with the two joint ring eigenvectors. The operator
+$W$ with the two resulting vectors as columns satisfies
+\[
+ a^2 1_2<W^*W<c^2 1_2,\qquad
+ \|BW-W\operatorname{diag}(0,\gamma_{n,g})\|<e
+\]
+by the tests on $\alpha\otimes\nu$. Indeed let $J_0$ have as
+columns the line vacuum tensored with the two ring eigenvectors.
+For each local two-window operator $Y$, expansion in elementary
+tensors gives $J_0^*YJ_0=(\alpha\otimes\nu)(Y)$ with $\alpha$ the
+vacuum marginal and $\nu$ the two-vector ring compression.
+Thus $W=XJ_0$, $W^*W=(\alpha\otimes\nu)(X^*X)$ and the residual
+is $ZJ_0$, whose squared operator norm is
+$\|(\alpha\otimes\nu)(Z^*Z)\|$. Choose a unit coefficient vector
+$v$ with $Wv$ perpendicular to the ground vector of $B$. Since
+$b+\gamma\ge\gamma-e/a>0$,
+\[
+ aq-e<(b+\gamma)a\le\|BWv\|<cl+e,
+\]
+a contradiction.
+
+Finally run the finite searches by dovetailing over $m$, witnesses with
+rational real and imaginary parts and rational closed interval enclosures of the
+interaction entries of shrinking width. At each trial require the
+tests for every self-adjoint interaction in the enclosure. These are
+real closed field decisions, using positive Choi matrices for complete
+positivity. Strict witnesses for the limiting states persist for
+rational approximations and all sufficiently large $m$ with sufficiently
+narrow enclosures. Otherwise a sequence of failures with $m\to\infty$
+and enclosures shrinking to the input would have one of the same local
+limits, since every fixed local constraint passes to the limit.
+Take the maximum of the successful size thresholds. No test involves
+an equality decision for the given computable coefficients.
+\end{proof}
+
+\section{The spin-one antiferromagnet}
+Take $p=\sum_{a=1}^3 S^a\otimes S^a$ with the spin-one generators
+in the standard spin-$1$ weight basis $\{|1\rangle,|0\rangle,|-1\rangle\}$,
+normalized by $\sum_a(S^a)^2=2$. By \cite[Theorem~1.1]{OAI},
+the ground level on even rings of length at least $2304$ is simple
+and the spacing exceeds $(\log 20)/784$. Apply
+Proposition~\ref{prop:line} with $b=2$: a ring of $L$ blocked
+sites has precisely the original Hamiltonian on $2L$ sites,
+so the proposition applies for every sufficiently large blocked
+length. The ground condition tests the same operators after
+unblocking. This is the source of unrestricted uniqueness here.
+We use \cite{Tasaki} only for comparison. Now apply
+Theorem~\ref{sew:theorem} to the original one-site chain. The infinite chain has just one ground
+state, without a symmetry restriction on competitors, and
+\[
+ \lim_{n\to\infty}\gamma_{n,g}=\gamma\ \ge\ \frac{\log 20}{784}
+\]
+uniformly over spin rotations, including on odd rings. In particular
+the odd periodic ground level is eventually simple. In the standard spin-$1$ weight basis the interactions
+have algebraic entries, so both the limit and a sufficient size
+for each tolerance are computable. The lower bound here is inherited
+from the even rings. We do not identify it with the actual gap.
+
+\section*{Acknowledgments}
+This work was done overwhelmingly by AI models, under author's supervision and/or steer, variously using Anthropic's Claude, OpenAI's ChatGPT and Google's Gemini. The author stands behind every result in this paper and assumes full responsibility for its correctness.
+
+\begin{thebibliography}{99}
+\setlength{\itemsep}{2pt}
+\bibitem{LZ}
+K.~Li and L.~Zou, \emph{Stability of energy gap of macroscopic quantum
+matter}, including Supplemental Material,
+\href{https://arxiv.org/abs/2611.06528v1}{arXiv:2611.06528v1} (2026).
+\bibitem{Matsui}
+T.~Matsui, \emph{Boundedness of entanglement entropy and split property
+of quantum spin chains}, Rev. Math. Phys. \textbf{25} (2013), 1350017;
+we use \href{https://arxiv.org/abs/1109.5778v1}{arXiv:1109.5778v1} (2011).
+\bibitem{OAI}
+OpenAI, \emph{The periodic spin-one Haldane gap},
+\href{https://github.com/openai/math/blob/main/preprints/The-periodic-spin-one-Haldane-gap-September-24-2026/paper.pdf}{preprint}
+(24 September 2026).
+\bibitem{Tasaki}
+H.~Tasaki, \emph{On the uniqueness of translation-invariant ground
+states of the $S=1$ Heisenberg and $J$--$D$ antiferromagnetic chains},
+\href{https://arxiv.org/abs/2610.34330v2}{arXiv:2610.34330v2} (2026).
+\bibitem{Ukai}
+A.~Ukai, \emph{On Hastings factorization for quantum many-body systems
+in the infinite volume setting}, J. Math. Phys. \textbf{66} (2025), 081902,
+\href{https://doi.org/10.1063/5.0239332}{doi:10.1063/5.0239332} (2025);
+we use \href{https://arxiv.org/abs/2407.12324v1}{arXiv:2407.12324v1} (2024).
+\bibitem{Xu}
+X.~Xu, M.~Sch\"otz, J.~Wang, V.~Magron, I.~Klep, O.~Fawzi and
+M.-O.~Renou, \emph{The bulk spectral gap is certifiable from above
+but uncomputable from below},
+\href{https://arxiv.org/abs/2606.03836v5}{arXiv:2606.03836v5} (2026).
+\end{thebibliography}
+\end{document}
