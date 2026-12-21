@@ -11,7 +11,7 @@ Timestamp Status at a Glance
 - Proof Package Generated: 2026-12-20 21:43:12 UTC
 - Manifest (SHA256SUMS.txt) SHA-256: 9ee6edcaa73e0e0e5b15fe12c4d853aaa069c8de1ad75e4b4c5225e33a8e8970
 - RFC 3161 Trusted Timestamp (Instant UTC): VERIFIED — 2026-12-20 21:43:09 UTC (signed by DigiCert, serial 0xE46FDA955D68935448B4D27383968065; verified locally with OpenSSL against system CA root bundle)
-- OpenTimestamps (Bitcoin Blockchain): Pending Bitcoin confirmation — submitted 2026-12-20 21:43 UTC (4 public Bitcoin calendar(s) committed; Bitcoin block inclusion typically completes in 1–2 hours; not yet Bitcoin-confirmed)
+- OpenTimestamps (Bitcoin Blockchain): Confirmed in Bitcoin block #980988 at 2026-12-20 23:05:57 UTC (block hash 0000000000000000000183bc5e85cc77d73eac855291e56037b927ac72f2b328; cryptographically verified merkle root)
 
 Certified Files & Exact SHA-256 Fingerprints
 --------------------------------------------
@@ -24,8 +24,8 @@ Cryptographic Proof Files in This Folder
 ----------------------------------------
 - RFC 3161 (.tsr): SHA256SUMS.txt.tsr certifies SHA256SUMS.txt (SHA-256 9ee6edcaa73e0e0e5b15fe12c4d853aaa069c8de1ad75e4b4c5225e33a8e8970) at 2026-12-20 21:43:09 UTC via DigiCert (http://timestamp.digicert.com), status: VERIFIED.
 - RFC 3161 (.tsr): unique_ground_state_1d_spectral_gap_v1.pdf.tsr certifies unique_ground_state_1d_spectral_gap_v1.pdf (SHA-256 ccd43428d118bcaa21195e0c98e95812a4b72317bccb42ad43e4445d0429640a) at 2026-12-20 21:43:09 UTC via DigiCert (http://timestamp.digicert.com), status: VERIFIED.
-- OpenTimestamps (.ots): SHA256SUMS.txt.ots certifies SHA256SUMS.txt (SHA-256 9ee6edcaa73e0e0e5b15fe12c4d853aaa069c8de1ad75e4b4c5225e33a8e8970) — Pending Bitcoin confirmation — submitted 2026-12-20 21:43 UTC (calendars: https://alice.btc.calendar.opentimestamps.org, https://bob.btc.calendar.opentimestamps.org, https://btc.calendar.catallaxy.com, https://finney.calendar.eternitywall.com).
-- OpenTimestamps (.ots): unique_ground_state_1d_spectral_gap_v1.pdf.ots certifies unique_ground_state_1d_spectral_gap_v1.pdf (SHA-256 ccd43428d118bcaa21195e0c98e95812a4b72317bccb42ad43e4445d0429640a) — Pending Bitcoin confirmation — submitted 2026-12-20 21:43 UTC (calendars: https://alice.btc.calendar.opentimestamps.org, https://bob.btc.calendar.opentimestamps.org, https://btc.calendar.catallaxy.com, https://finney.calendar.eternitywall.com).
+- OpenTimestamps (.ots): SHA256SUMS.txt.ots certifies SHA256SUMS.txt (SHA-256 9ee6edcaa73e0e0e5b15fe12c4d853aaa069c8de1ad75e4b4c5225e33a8e8970) — Confirmed in Bitcoin block #980988 at 2026-12-20 23:05:57 UTC (block 0000000000000000000183bc5e85cc77d73eac855291e56037b927ac72f2b328).
+- OpenTimestamps (.ots): unique_ground_state_1d_spectral_gap_v1.pdf.ots certifies unique_ground_state_1d_spectral_gap_v1.pdf (SHA-256 ccd43428d118bcaa21195e0c98e95812a4b72317bccb42ad43e4445d0429640a) — Confirmed in Bitcoin block #980988 at 2026-12-20 23:05:57 UTC (block 0000000000000000000183bc5e85cc77d73eac855291e56037b927ac72f2b328).
 
 Public Links & Third-Party Web Archives
 ---------------------------------------
