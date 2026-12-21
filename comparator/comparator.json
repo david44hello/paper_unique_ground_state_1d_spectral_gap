@@ -1,0 +1,30 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "UniqueGroundState1DSpectralGap",
+  "definition_names": [],
+  "theorem_names": [
+    "UniqueGroundState1DSpectralGap.thm_1_1_equivalence",
+    "UniqueGroundState1DSpectralGap.thm_1_1_certificate_iff",
+    "UniqueGroundState1DSpectralGap.thm_1_1_semidecidable",
+    "UniqueGroundState1DSpectralGap.thm_1_1_gap_computable",
+    "UniqueGroundState1DSpectralGap.sec_6_promise_decision",
+    "UniqueGroundState1DSpectralGap.prop_2_1_periodic_to_uniqueness",
+    "UniqueGroundState1DSpectralGap.thm_3_1_twisted_ring_convergence_pos",
+    "UniqueGroundState1DSpectralGap.thm_3_1_twisted_ring_convergence_zero",
+    "UniqueGroundState1DSpectralGap.thm_4_1_effective_perturbation_stability",
+    "UniqueGroundState1DSpectralGap.thm_5_0_circuit_ring_gap",
+    "UniqueGroundState1DSpectralGap.prop_5_1_certificate_soundness",
+    "UniqueGroundState1DSpectralGap.thm_5_2_certificate_completeness",
+    "UniqueGroundState1DSpectralGap.thm_7_1_effective_size_threshold",
+    "UniqueGroundState1DSpectralGap.thm_8_1_spin_one_heisenberg",
+    "UniqueGroundState1DSpectralGap.sec_1_xu_contrast_and_nonvacuity",
+    "UniqueGroundState1DSpectralGap.app_1_chain_background_inputs",
+    "UniqueGroundState1DSpectralGap.app_2_effective_uniform_rcf_realization"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+  ],
+  "enable_nanoda": true
+}
