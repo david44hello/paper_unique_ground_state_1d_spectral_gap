@@ -1,7 +1,7 @@
 # A Unique Ground State Makes the 1D Quantum Spectral Gap Computable
 
 **Author:** Dave Goel ([ORCID: 0009-0008-7568-1943](https://orcid.org/0009-0008-7568-1943))
-**Release:** `v3` (December 22, 2026, 05:50 UTC). Exposition, figures, summary table, and Discussion added, long verifications moved to appendices; theorems and Lean 4 files unchanged from `v2`. First version December 20, 2026, 21:43 UTC.
+**Release:** `v3` (December 22, 2026, 06:45 UTC). Exposition, figures, summary table, and Discussion added, long verifications moved to appendices; theorems and Lean 4 files unchanged from `v2`. First version December 20, 2026, 21:43 UTC.
 **Preprint:** [Zenodo (`v3`): 10.5281/zenodo.25513943](https://doi.org/10.5281/zenodo.25513943) · [Latest version (Zenodo): 10.5281/zenodo.25464408](https://doi.org/10.5281/zenodo.25464408) · [MathPreprints: VLEDT.ULBUP](https://mathpreprints.org/VLEDT.ULBUP) · [Hexagon: 2612.05411](https://hexagonmath.org/2612.05411)
 **GitHub release tag:** [`v3`](https://github.com/david44hello/paper_unique_ground_state_1d_spectral_gap/tree/v3) · **Cryptographic timestamp proofs:** [`timestamps/` on `main`](https://github.com/david44hello/paper_unique_ground_state_1d_spectral_gap/tree/main/timestamps)
 
@@ -17,8 +17,8 @@ Lean 4 source: https://github.com/david44hello/paper_unique_ground_state_1d_spec
 
 ## Contents
 
-- `unique_ground_state_1d_spectral_gap_v3.pdf` — Preprint PDF (`v3`, 25 pages; MD5 `9f3f0d3ef48614665c18aff560254849`)
-- `unique_ground_state_1d_spectral_gap_v3.tex` — Complete standalone LaTeX source (`v3`; MD5 `e101859aecbaa11a91f7b2b703b0bbef`)
+- `unique_ground_state_1d_spectral_gap_v3.pdf` — Preprint PDF (`v3`, 25 pages; MD5 `b5664d7fd2ef467b8decb9bacb135d15`)
+- `unique_ground_state_1d_spectral_gap_v3.tex` — Complete standalone LaTeX source (`v3`; MD5 `f7e939bf96dc44f228812d26abd2d52f`)
 - `lean/` — Lean 4 (`v4.35.0`) formalization (`17` compared statements: `4` unconditional, `13` from explicit theorem inputs)
 - `comparator/` — Sandboxed `lake comparator` challenge (`Challenge.lean`), configuration (`comparator.json`), and guide (`nanoda 0.4.32`)
 - `SHA256SUMS` — SHA-256 checksums for the `v3` release files (excluding `timestamps/`)
