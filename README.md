@@ -1,35 +1,33 @@
 # A Unique Ground State Makes the 1D Quantum Spectral Gap Computable
 
-**Author:** Dave Goel ([ORCID: 0009-0008-7568-1943](https://orcid.org/0009-0008-7568-1943))  
-**Release:** `v2` (December 21, 2026 — Zenodo draft reserved 2026-12-21, 10:11 UTC; adds Lean 4 formalization, mathematics unchanged since `v1`; first version December 20, 2026, 21:43 UTC)  
-**Preprint:** [Zenodo (`v2`): 10.5281/zenodo.25483499](https://doi.org/10.5281/zenodo.25483499) · [Latest version (Zenodo): 10.5281/zenodo.25464408](https://doi.org/10.5281/zenodo.25464408)  
-**GitHub release tag:** [`v2`](https://github.com/david44hello/paper_unique_ground_state_1d_spectral_gap/tree/v2) · **Cryptographic timestamp proofs:** [`timestamps/` on `main`](https://github.com/david44hello/paper_unique_ground_state_1d_spectral_gap/tree/main/timestamps)
+**Author:** Dave Goel ([ORCID: 0009-0008-7568-1943](https://orcid.org/0009-0008-7568-1943))
+**Release:** `v3` (December 22, 2026, 05:50 UTC). Exposition, figures, summary table, and Discussion added, long verifications moved to appendices; theorems and Lean 4 files unchanged from `v2`. First version December 20, 2026, 21:43 UTC.
+**Preprint:** [Zenodo (`v3`): 10.5281/zenodo.25513943](https://doi.org/10.5281/zenodo.25513943) · [Latest version (Zenodo): 10.5281/zenodo.25464408](https://doi.org/10.5281/zenodo.25464408) · [MathPreprints: VLEDT.ULBUP](https://mathpreprints.org/VLEDT.ULBUP) · [Hexagon: 2612.05411](https://hexagonmath.org/2612.05411)
+**GitHub release tag:** [`v3`](https://github.com/david44hello/paper_unique_ground_state_1d_spectral_gap/tree/v3) · **Cryptographic timestamp proofs:** [`timestamps/` on `main`](https://github.com/david44hello/paper_unique_ground_state_1d_spectral_gap/tree/main/timestamps)
 
-[Read the `v2` paper](unique_ground_state_1d_spectral_gap_v2.pdf) · [`v2` LaTeX source](unique_ground_state_1d_spectral_gap_v2.tex)
+[Read the `v3` paper](unique_ground_state_1d_spectral_gap_v3.pdf) · [`v3` LaTeX source](unique_ground_state_1d_spectral_gap_v3.tex)
 
 ## Abstract
 
-We give a convergent hierarchy of finite certificates for spectral gap lower bounds in every translation-invariant finite-range quantum spin chain with a unique infinite-volume ground state. From computable interaction matrices one can compute the bulk gap to any prescribed accuracy, without a positive gap promise or a description of the ground state. Without any promise the certificates recognize exactly the chains with a unique gapped ground state on the line. These are precisely the chains with a simple ground level and a uniform gap on all sufficiently large periodic rings. Under uniqueness the ring gaps converge to the bulk gap with a computable size threshold uniform over on-site symmetry twists. At positive gap we also prove convergence of the excitation spectra on bounded energy scales. The uniqueness hypothesis distinguishes this result from the undecidability of the general bulk spectral gap. The proof reconnects an infinite line and a ring and constructs locally verifiable energy inequalities on two copies. For the spin-one Heisenberg antiferromagnet we obtain unrestricted ground-state uniqueness and convergence to the same positive gap on even and odd rings. These results are verified in Lean.
+We prove that the spectral gap of an infinite quantum spin chain is computable if the chain has exactly one ground state. For a translation-invariant chain of finite range with computable interaction, we compute this gap, the bulk gap, to any accuracy, with no promise that it is positive. Xu et al. gave convergent upper bounds for every chain and proved that no algorithm gives convergent lower bounds for every chain. We supply convergent lower bounds under uniqueness, through finite certificates that exist if and only if the ground state is unique and the gap is positive. We also prove that under uniqueness the gaps of periodic rings converge to the bulk gap, with a computable ring size for each accuracy. For the spin-one Heisenberg antiferromagnet, OpenAI proved a uniform gap on even rings. We prove that the infinite chain has only one ground state, translation invariant or not, and that odd rings have the same limiting gap.
 
-## Lean 4 Verification Scope
+## Lean 4 Verification
 
-These results are verified in Lean 4 (`v4.35.0`, Mathlib `v4.35.0`) given the stated hypotheses, checked with `lake comparator` using `nanoda 0.4.32` ([`lean/`](https://github.com/david44hello/paper_unique_ground_state_1d_spectral_gap/tree/v2/lean), `17` compared statements):
-- **4 of 17** checked statements are proved unconditionally (Theorem 3.1 zero-gap uniform convergence, Theorem 4.1 effective perturbation stability, Section 5 periodic circuit doubling, and Section 1 Xu et al. contrast and non-vacuity).
-- **13 of 17** checked statements (Theorem 1.1 equivalence, Theorem 1.1 threshold certificate equivalence, Theorem 1.1 semidecision, Theorem 1.1 gap computation, Section 6 promise decision, Proposition 2.1, Theorem 3.1 positive-gap convergence, Proposition 5.1, Theorem 5.2, Theorem 7.1 effective size threshold, Section 8 spin-one Heisenberg antiferromagnet, and Application Targets 1–2 discharging the background bundle and uniform RCF realization) are proved from explicit named hypotheses passed as theorem inputs rather than custom Lean axioms, specializing cited results of Li–Zou, Ukai, Watrous, Matsui, Ogata–Tasaki, Nachtergaele–Sims and Nachtergaele–Sims–Young, Pillet, Spiegel et al., Tarski–Seidenberg, and OpenAI Theorem 1.1 (with Section 3 proving the direct Ukai overlap bound and reconnecting directly from the Matsui split representation).
-
-See [`lean/README.md`](lean/README.md), [`lean/CLAIM_MAP.tsv`](lean/CLAIM_MAP.tsv), and [`comparator/README.md`](comparator/README.md) for verification instructions and theorem-by-theorem cross-references.
+Lean 4 source: https://github.com/david44hello/paper_unique_ground_state_1d_spectral_gap/tree/v3/lean (checked with `lake comparator` using `nanoda` 0.4.32). 4 of 17 checked statements are proved unconditionally (Theorem 3.1 for zero gap, Theorem 4.1, the Section 5 identity between the first spacings of a ring and of its blocked double, and the Section 1 comparison with the gap of Xu and coauthors, with two example chains), and 13 (four statements for Theorem 1.1 covering the equivalence, the threshold, semidecidability, and computation of the gap, the Section 6 promise decision, Proposition 2.1, Theorem 3.1 for positive gap, Proposition 5.1, Theorem 5.2, Theorem 7.1, the Section 8 results on the spin-one chain, and two statements that derive inputs of the others) are proved from explicit hypotheses, namely direct inputs for the main statements (the coordinates of Li–Zou with the limit state ω of Section 2, its gap and defect bound, and the step that a ground state with finitely many expected defects equals ω, the truncated and rounded circuits of Li–Zou with the window estimates of Section 5, the factorization of Ukai with the entropy comparison of Lemma B.2, the Section 3 comparison of rings with the line, a decision procedure for real closed fields (Tarski–Seidenberg) with the correctness of the searches in Sections 6 and 7, and the OpenAI theorem on even rings for the spin-one chain) and, for the two deriving statements, narrower inputs from Li–Zou (including the block width chosen in Section 5), Ukai, and Matsui, computability of the decision procedure, and standard theorems (exponential clustering, subadditivity and data processing for quantum entropy, uniqueness of cyclic representations, the spectral characterization of ground states, the Kaplansky density theorem, norm completeness of normal states, Stone's theorem, infinite-volume dynamics and its bounded perturbations, unitary implementation of site insertions and on-site symmetries on half-chains, and the local core with its spectral calculus), passed as theorem inputs (not formalized in Lean, and not custom Lean axioms).
 
 ## Contents
 
-- `unique_ground_state_1d_spectral_gap_v2.pdf` — Preprint PDF (`v2`, 16 pages; MD5 `a617d7c9e3606cdcbdf16936ab388812`)
-- `unique_ground_state_1d_spectral_gap_v2.tex` — Complete standalone LaTeX source (`v2`; MD5 `5d3187a56f776651145de2495f40cb96`)
-- `lean/` — Lean 4 (`v4.35.0`) formalization (`17` compared statements: `4` unconditional + `13` from explicit named theorem inputs)
+- `unique_ground_state_1d_spectral_gap_v3.pdf` — Preprint PDF (`v3`, 25 pages; MD5 `9f3f0d3ef48614665c18aff560254849`)
+- `unique_ground_state_1d_spectral_gap_v3.tex` — Complete standalone LaTeX source (`v3`; MD5 `e101859aecbaa11a91f7b2b703b0bbef`)
+- `lean/` — Lean 4 (`v4.35.0`) formalization (`17` compared statements: `4` unconditional, `13` from explicit theorem inputs)
 - `comparator/` — Sandboxed `lake comparator` challenge (`Challenge.lean`), configuration (`comparator.json`), and guide (`nanoda 0.4.32`)
-- `SHA256SUMS` — SHA-256 checksums for the `v2` release files (excluding `timestamps/`)
+- `SHA256SUMS` — SHA-256 checksums for the `v3` release files (excluding `timestamps/`)
+
+See [`lean/README.md`](lean/README.md) and [`comparator/README.md`](comparator/README.md) for instructions and statement cross-references.
 
 ## License
 
-- Manuscript (`unique_ground_state_1d_spectral_gap_v2.pdf`, `unique_ground_state_1d_spectral_gap_v2.tex`, and earlier `v1` manuscript files): Copyright (C) Dave Goel 2026–present. All rights reserved.
+- Manuscript (`unique_ground_state_1d_spectral_gap_v3.pdf`, `unique_ground_state_1d_spectral_gap_v3.tex`, and earlier `v1` and `v2` manuscript files): Copyright (C) Dave Goel 2026–present. All rights reserved.
 - Lean 4 formalization companion, comparator configuration, and repository documentation (`lean/`, `comparator/`, and root documentation): Copyright (C) Dave Goel 2026–present. Licensed under the Apache License, Version 2.0; see [`LICENSE`](LICENSE).
 
 <!-- TIMESTAMP_PROOFS_START -->
@@ -37,8 +35,8 @@ See [`lean/README.md`](lean/README.md), [`lean/CLAIM_MAP.tsv`](lean/CLAIM_MAP.ts
 
 Independent RFC 3161 and OpenTimestamps (Bitcoin blockchain) cryptographic timestamp proofs for each public release:
 
-- **`v1`** — [`timestamps/v1/TIMESTAMP_PROOF.md`](timestamps/v1/TIMESTAMP_PROOF.md) | signed manifest [`timestamps/v1/SHA256SUMS.txt`](timestamps/v1/SHA256SUMS.txt) (3 files: PDF, source archive) | RFC 3161 (DigiCert): `2026-12-20 21:43:09 UTC` (verified) | Bitcoin (OpenTimestamps): **Confirmed in Bitcoin block #980988** (`2026-12-20 23:05:57 UTC`)
-- **`v2`** — [`timestamps/v2/TIMESTAMP_PROOF.md`](timestamps/v2/TIMESTAMP_PROOF.md) | signed manifest [`timestamps/v2/SHA256SUMS.txt`](timestamps/v2/SHA256SUMS.txt) (69 files: PDF, source archive, lean/, comparator/) | RFC 3161 (DigiCert): `2026-12-21 10:26:50 UTC` (verified) | Bitcoin (OpenTimestamps): **Confirmed in Bitcoin block #981054** (`2026-12-21 11:26:44 UTC`)
+- **`v1`** — [`timestamps/v1/TIMESTAMP_PROOF.md`](https://github.com/david44hello/paper_unique_ground_state_1d_spectral_gap/tree/main/timestamps/v1/TIMESTAMP_PROOF.md) | signed manifest [`timestamps/v1/SHA256SUMS.txt`](https://github.com/david44hello/paper_unique_ground_state_1d_spectral_gap/tree/main/timestamps/v1/SHA256SUMS.txt) (3 files: PDF, source archive) | RFC 3161 (DigiCert): `2026-12-20 21:43:09 UTC` (verified) | Bitcoin (OpenTimestamps): **Confirmed in Bitcoin block #980988** (`2026-12-20 23:05:57 UTC`)
+- **`v2`** — [`timestamps/v2/TIMESTAMP_PROOF.md`](https://github.com/david44hello/paper_unique_ground_state_1d_spectral_gap/tree/main/timestamps/v2/TIMESTAMP_PROOF.md) | signed manifest [`timestamps/v2/SHA256SUMS.txt`](https://github.com/david44hello/paper_unique_ground_state_1d_spectral_gap/tree/main/timestamps/v2/SHA256SUMS.txt) (69 files: PDF, source archive, lean/, comparator/) | RFC 3161 (DigiCert): `2026-12-21 10:26:50 UTC` (verified) | Bitcoin (OpenTimestamps): **Confirmed in Bitcoin block #981054** (`2026-12-21 11:26:44 UTC`)
 
 Each proof certifies its own signed `timestamps/<version>/SHA256SUMS.txt` manifest (distinct from any repository root `SHA256SUMS` file), listing the exact files covered by that release timestamp.
 
