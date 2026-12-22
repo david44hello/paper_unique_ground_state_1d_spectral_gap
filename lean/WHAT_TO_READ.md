@@ -7,7 +7,7 @@ This guide summarizes the Lean 4 (`v4.35.0`) formalization of *A Unique Ground S
 - **`UniqueGroundState1DSpectralGap/Defs/SpinChain.lean`** (frozen): Concrete spin-chain specification (`SpinChainSpec`), finite twisted ring Hamiltonians (`ringHamiltonian`, `ringGap`, `ringUntwistedGap`, `ringShiftedSpectrum`), infinite-line states (`InfiniteLineState`, `IsGroundState`, `HasUniqueGroundState`, `bulkGap`, `gnsSpectrum`, `intervalOverlap`, `blockEntropy`), and concrete models (`spinOneHeisenberg`, `classicalIsingFerromagnet`, `trivialGappedChain`).
 - **`UniqueGroundState1DSpectralGap/Defs/CertificatesAndAlgorithms.lean`** (frozen): Purely finite Section 5 certificates (`PeriodicCircuit`, `WindowCertificate`, `HasFiniteCertificate`), Section 4 effective spectral-flow rings (`ProductFrameRing`, `flowConstC`), computable entry names (`EntryName`, `NamesInteraction`), and the single uniform algorithm suite (`buildUniformAlgorithms`) fixed before quantifying over `spec` and `name`.
 - **`UniqueGroundState1DSpectralGap/Defs/CitedInputs.lean`** (frozen): Concrete finite-dimensional local-state, UCP-Choi, and two-window definitions (`SatisfiesEq14`, `AdmissibleEta`, `AdmissibleNu`, `twoWindowCrossDiff`, `twoWindowZ`, `UnroundedPeriodicCircuit`), together with the theorem-level background interfaces (`LiZouDisentanglingInput`, `UkaiFactorizationInput`, `ReconnectionBridgeInput`, `UniformRCFRealization`, `OpenAISpinOneEvenRingInput`, `ChainBackgroundInputs`).
-- **`UniqueGroundState1DSpectralGap/Defs/ExternalInputs.lean`** (definitions-only, zero `Proofs/` imports): Narrowed, source-cited external physics and operator-algebraic input interfaces (`ExternalPhysicsInputs` for Application Target 1; `Sec7ExternalInputs` for Application Target 2).
+- **`UniqueGroundState1DSpectralGap/Defs/ExternalInputs.lean`** (definitions-only, zero `Proofs/` imports): Narrowed input interfaces (`ExternalPhysicsInputs` for Application Target 1; `Sec7ExternalInputs` for Application Target 2). Despite the file name, they contain more than cited external results: they include steps argued in the paper and not formalized here, listed below.
 - **`UniqueGroundState1DSpectralGap/Paper/Statements.lean`** & **`comparator/Challenge.lean`**: All 17 mapped paper theorems and applications (`4 PROVED` unconditional pure Mathlib + `13 PROVED GIVEN` conditional on explicit named inputs). `Paper/Statements.lean` (and the entire `lean/` library) has `0` `sorry`s, and all 17 declarations depend only on `[propext, Classical.choice, Quot.sound]`; `comparator/Challenge.lean` intentionally keeps 17 open `sorry` target declarations for independent comparator checking.
 - **`UniqueGroundState1DSpectralGap/Proofs/`**: All pure-Mathlib paper deductions across Sections 1–8 and RCF encoders (`App1_Background.lean`, `App2_RCFRealization.lean`, `Sec2_*`, `Sec3_*`, `Sec4_*`, `Sec5_*`, `Sec7_*`, `RCF_*`, `Sec8_Heisenberg.lean`, `NonVacuity.lean`).
 
@@ -18,11 +18,26 @@ This guide summarizes the Lean 4 (`v4.35.0`) formalization of *A Unique Ground S
   - `thm_4_1_effective_perturbation_stability` (Section 4 dimension-independent spectral-flow stability with exact constant `C(M, h)`),
   - `thm_5_0_circuit_ring_gap` (Section 5 finite periodic circuit conjugation & doubling spacing equality),
   - `sec_1_xu_contrast_and_nonvacuity` (Section 1 Xu et al. contrast, ferromagnetic Ising counterexample, and trivial gapped chain non-vacuity).
-- **13 Conditional (`PROVED GIVEN`, explicit cited external inputs):**
+- **13 Conditional (`PROVED GIVEN`, explicit named inputs: cited results, standard theorems, and steps argued in the paper):**
   - The 11 main paper theorems (`thm_1_1_*`, `sec_6_promise_decision`, `prop_2_1_periodic_to_uniqueness`, `thm_3_1_twisted_ring_convergence_pos`, `prop_5_1_certificate_soundness`, `thm_5_2_certificate_completeness`, `thm_7_1_effective_size_threshold`, `thm_8_1_spin_one_heisenberg`), and
   - The 2 application targets (`app_1_chain_background_inputs`, `app_2_effective_uniform_rcf_realization`), which discharge `Nonempty (ChainBackgroundInputs spec)` and `∃ enc, IsComputableRCFEncoders enc ∧ UniformRCFRealization enc rcf` (all 4 encoders `IsComputableRCFEncoders canonicalRCFEncoders` are Turing-computable unconditionally, and 5 of 7 semantic fields of `UniformRCFRealization` hold given a correct `RCFDecider` with zero physics hypotheses) from the narrowed interfaces in `Defs/ExternalInputs.lean`.
 
-## Cited External Inputs & Technical Notes (`Defs/ExternalInputs.lean`)
+## Steps Argued in the Paper and Not Formalized Here (`Defs/ExternalInputs.lean`)
+
+These hypotheses are proved in the text of the paper. Lean takes them as inputs and does not check them. The numbers are those of `v3` and `v4` of the paper.
+
+| Lean structure | Step of the paper | Where the paper argues it |
+|---|---|---|
+| `LiZouSec2ExternalInput` | the limit state has a simple vacuum and an irreducible representation, and one diagonal subsequence serves all tests | Section 2 and Appendix A |
+| `LiZouSec5ExternalInput` | the dyadic circuits are reversed, with their period and length bounds | Section 5, Appendix D |
+| `UkaiAndQITExternalInput` | correlations of distant intervals factorize, the state is translation invariant, and the product of the two marginals is normal with a decay function that fits Ukai's theorem | Lemmas B.1 and B.2 |
+| `MatsuiTwoCopyFiniteVolData` | the representation of two lines is irreducible, a unitary exchanges their right halves, local vectors form a graph core, and the perturbed generator on two copies has the stated dynamics | Section 3, Lemmas B.1 to B.4 |
+| `MatsuiRingInsertionConstructiveData` | a unitary inserts a ring into the line and removes the twist, and the generator of the line with the inserted ring has the stated dynamics | Lemmas B.2, B.4, and B.7 |
+| `MatsuiSharedConstructiveFiniteVolInput` and `Sec7ExternalInputs`, which contain the two structures above | the representation of one line is irreducible. In the first one also: the spectrum defined through local vectors controls the Hamiltonian on its whole domain | Section 3, Lemmas B.1 and B.3 |
+
+## Sources & Technical Notes (`Defs/ExternalInputs.lean`)
+
+The names of the files `CitedInputs.lean` and `ExternalInputs.lean` and the comments in them describe these inputs too narrowly. The list above is the accurate one. The sources below are the results on which the inputs build.
 
 1. **Section 2 (`LiZouSec2ExternalInput`):**
    - *Sources:* Li–Zou `arXiv:2611.06528v1` Eqs. (88)–(90), (156); Bratteli–Robinson I Thm. 2.3.16 & II Prop. 5.3.19 (cf. `arXiv:2610.24154` Lemma A.8 p. 36); Kaplansky density & Reed–Simon I Thm. VIII.5; Spiegel et al. `arXiv:2112.13315` Prop. 1.3, Def. 1.4, Thm. 1.5 pp. 7–9 (state-norm completeness of normal states, countable `ℕ` ensemble index); Nachtergaele–Sims Thm. 7.1 (7.3) p. 40 (cyclic GNS equivalence).
