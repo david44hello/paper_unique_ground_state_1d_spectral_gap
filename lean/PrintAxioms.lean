@@ -1,0 +1,67 @@
+-- Copyright (C) Dave Goel 2026--now. Licensed under the Apache License 2.0; see LICENSE.
+module
+
+public import UniqueGroundState1DSpectralGap
+
+#check @UniqueGroundState1DSpectralGap.theorem_1_1_equivalence
+#print axioms UniqueGroundState1DSpectralGap.theorem_1_1_equivalence
+
+#check @UniqueGroundState1DSpectralGap.theorem_1_1_certificate
+#print axioms UniqueGroundState1DSpectralGap.theorem_1_1_certificate
+
+#check @UniqueGroundState1DSpectralGap.theorem_1_1_semidecidable
+#print axioms UniqueGroundState1DSpectralGap.theorem_1_1_semidecidable
+
+#check @UniqueGroundState1DSpectralGap.theorem_1_1_recognition
+#print axioms UniqueGroundState1DSpectralGap.theorem_1_1_recognition
+
+#check @UniqueGroundState1DSpectralGap.theorem_1_1_lower_bounds
+#print axioms UniqueGroundState1DSpectralGap.theorem_1_1_lower_bounds
+
+#check @UniqueGroundState1DSpectralGap.theorem_1_1_gap
+#print axioms UniqueGroundState1DSpectralGap.theorem_1_1_gap
+
+#check @UniqueGroundState1DSpectralGap.theorem_1_1_gap_program
+#print axioms UniqueGroundState1DSpectralGap.theorem_1_1_gap_program
+
+#check @UniqueGroundState1DSpectralGap.proposition_2_1
+#print axioms UniqueGroundState1DSpectralGap.proposition_2_1
+
+#check @UniqueGroundState1DSpectralGap.theorem_3_1_positive_gap
+#print axioms UniqueGroundState1DSpectralGap.theorem_3_1_positive_gap
+
+#check @UniqueGroundState1DSpectralGap.theorem_3_1_zero_gap
+#print axioms UniqueGroundState1DSpectralGap.theorem_3_1_zero_gap
+
+#check @UniqueGroundState1DSpectralGap.theorem_3_1_spectrum
+#print axioms UniqueGroundState1DSpectralGap.theorem_3_1_spectrum
+
+#check @UniqueGroundState1DSpectralGap.theorem_4_1
+#print axioms UniqueGroundState1DSpectralGap.theorem_4_1
+
+#check @UniqueGroundState1DSpectralGap.proposition_5_1
+#print axioms UniqueGroundState1DSpectralGap.proposition_5_1
+
+#check @UniqueGroundState1DSpectralGap.theorem_5_2
+#print axioms UniqueGroundState1DSpectralGap.theorem_5_2
+
+#check @UniqueGroundState1DSpectralGap.section_6_promise
+#print axioms UniqueGroundState1DSpectralGap.section_6_promise
+
+#check @UniqueGroundState1DSpectralGap.theorem_7_1
+#print axioms UniqueGroundState1DSpectralGap.theorem_7_1
+
+#check @UniqueGroundState1DSpectralGap.theorem_7_1_program
+#print axioms UniqueGroundState1DSpectralGap.theorem_7_1_program
+
+#check @UniqueGroundState1DSpectralGap.section_8_heisenberg
+#print axioms UniqueGroundState1DSpectralGap.section_8_heisenberg
+
+#check @UniqueGroundState1DSpectralGap.section_8_rotations
+#print axioms UniqueGroundState1DSpectralGap.section_8_rotations
+
+#check @UniqueGroundState1DSpectralGap.section_1_xu
+#print axioms UniqueGroundState1DSpectralGap.section_1_xu
+
+#check @UniqueGroundState1DSpectralGap.section_1_ising
+#print axioms UniqueGroundState1DSpectralGap.section_1_ising
