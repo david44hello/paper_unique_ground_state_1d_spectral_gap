@@ -1,0 +1,312 @@
+version: v0.4
+project:
+  name: >-
+    A unique ground state makes the 1D quantum spectral gap computable
+  description: >-
+    Theorems on infinite translation-invariant quantum spin chains of finite range. (1) A chain has
+    exactly one ground state with a positive gap if and only if the gaps of its long rings are
+    uniformly positive, and if and only if a finite certificate exists. (2) If there is exactly one
+    ground state, one program computes the gap to any accuracy from rational approximations of the
+    interaction, also if the gap is zero, and another one computes a ring size from which on the gaps
+    of all rings, with any on-site symmetry twist, are within the given accuracy. (3) If there is
+    exactly one ground state and its gap is positive, the spectra of the rings, measured from their
+    ground energies, converge on bounded intervals to the spectrum of the infinite chain, for all
+    twists at once. (4) A bound for the gap of a perturbed ring with a product ground state that does
+    not depend on the length and the dimension of the sites. (5) The infinite spin-one Heisenberg antiferromagnet has exactly one ground state among
+    all states, with a gap of at least (log 20)/784, and all long rings have simple ground levels.
+    Four theorems of others enter as visible hypotheses: Ukai (bounded entropies), Li and Zou
+    (disentangling circuits), Tarski (decision of sentences about real numbers), and for (5) OpenAI
+    (the gap on even rings).
+  authors: [Dave Goel]
+  license: Apache-2.0
+  responsible_maintainers: [Dave Goel]
+classification:
+  arxiv: [math-ph, quant-ph, cs.LO]
+  msc2020: [82B20, 81P68, 03D78, 82B10]
+sources:
+- title: "A Unique Ground State Makes the 1D Quantum Spectral Gap Computable"
+  authors: [Dave Goel]
+  id: "10.5281/zenodo.25464408"
+  type: paper
+  location: https://doi.org/10.5281/zenodo.25464408
+  relationship: formalizes
+  note: >-
+    Preprint, December 2026. The formalization covers all theorems and propositions of the main text.
+    The numbers of theorems and equations are those of version 4 (doi:10.5281/zenodo.25520790).
+- title: "On Hastings factorization for quantum many-body systems in the infinite volume setting"
+  authors: [Ayumi Ukai]
+  id: "arXiv:2407.12324"
+  type: paper
+  location: https://arxiv.org/abs/2407.12324v1
+  relationship: background
+  note: >-
+    J. Math. Phys. 66 (2025), 081902, cited from the first arXiv version. Corollary 3.2 with
+    Proposition 4.3 is the hypothesis UkaiTheorem.
+- title: "Stability of energy gap of macroscopic quantum matter"
+  authors: [K. Li, L. Zou]
+  id: "arXiv:2611.06528"
+  type: paper
+  location: https://arxiv.org/abs/2611.06528v1
+  relationship: background
+  note: >-
+    Preprint. Supplement, Theorem V.1 with (28), (30), (88) and (90), and Theorem VI.1 with (156), are
+    the hypothesis LiZouTheorem. Two numbers of the truncated circuits are not in the text of Theorem
+    V.1: one is in its proof, and the other one follows from the proof.
+- title: "A decision method for elementary algebra and geometry"
+  authors: [Alfred Tarski]
+  id: "10.1525/9780520348097"
+  type: book
+  location: https://doi.org/10.1525/9780520348097
+  relationship: background
+  note: >-
+    Second edition, 1951, Section 2 (pages 15 to 42). The decision method for sentences about real numbers is the hypothesis
+    TarskiTheorem.
+- title: "The periodic spin-one Haldane gap"
+  authors: [OpenAI]
+  id: "OpenAI, 24 September 2026"
+  type: paper
+  location: https://github.com/openai/math/blob/main/preprints/The-periodic-spin-one-Haldane-gap-September-24-2026/paper.pdf
+  relationship: background
+  note: >-
+    Preprint. Theorem 1.1 is the hypothesis OpenAITheorem. Only the theorem on the Heisenberg chain
+    uses it.
+- title: "The bulk spectral gap is certifiable from above but uncomputable from below"
+  authors: [X. Xu, M. Schötz, J. Wang, V. Magron, I. Klep, O. Fawzi, M.-O. Renou]
+  id: "arXiv:2606.03836"
+  type: paper
+  location: https://arxiv.org/abs/2606.03836v5
+  relationship: background
+  note: >-
+    Preprint. Their bulk gap is the object of the theorem section_1_xu.
+related_formalizations:
+- id: https://github.com/david44hello/paper_unique_ground_state_1d_spectral_gap/tree/27802eff6863ae89473629c56f798f76ada36aa0/lean
+  relationship: builds-on
+  note: >-
+    The Lean files published with versions 2 to 4 of the same paper (the link shows version 4). They
+    prove Theorem 3.1 for zero gap, Theorem 4.1 and the comparison with the gap of Xu et al. The
+    other main statements have steps of the paper as hypotheses there, beside the theorems of other
+    authors. The present library reuses many of these files and proves those steps.
+prover:
+  name: Lean
+  version: v4.35.0
+dependencies:
+- name: mathlib
+  version: v4.35.0
+artifacts:
+  lean_root: .
+  lean_toolchain: lean-toolchain
+  lakefile: lakefile.toml
+  lake_manifest: lake-manifest.json
+  challenge_module: RegistryChallenge
+  solution_module: RegistrySolution
+  comparator_config: comparator.json
+  verification_script: scripts/check.sh
+  readme: README.md
+  reading_guide: WHAT_TO_READ.md
+  claim_map: CLAIM_MAP.tsv
+  axiom_probe: PrintAxioms.lean
+  frozen_manifest: FROZEN_STATEMENTS_SHA256SUMS
+summary:
+  title: >-
+    A unique ground state makes the 1D quantum spectral gap computable
+  abstract: >-
+    Machine-checked proofs for infinite translation-invariant quantum spin chains of finite range. If
+    there is exactly one ground state, the spectral gap is computable from rational approximations
+    of the interaction, and the gaps of rings converge to it with a computable threshold. Finite
+    certificates exist exactly for the chains with one ground state and a positive gap. The infinite
+    spin-one Heisenberg antiferromagnet has exactly one ground state. Four theorems of others are
+    visible hypotheses.
+status:
+  completeness: complete
+  scope: >-
+    The compared theorems state Theorems 1.1, 3.1, 4.1, 5.2 and 7.1, Propositions 2.1 and 5.1, the
+    promise problem of Section 6, Section 8 and two remarks of Section 1. Not formalized are the
+    comparison with the literature, the figures, Section 9 and the time evolution. Lean defines the Hamiltonian
+    K by its action on local vectors. That the spectrum of K on the vectors orthogonal to the ground state
+    vector begins at 0, if the infimum (1) is 0, is not stated in Lean. The lemmas of the appendices are not stated one by
+    one. Where a proof takes another way, they are not needed. RegistryChallenge.lean has one open
+    proof for each compared theorem and for each lemma that a definition needs. No other file has
+    open proofs.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: [propext, Classical.choice, Quot.sound]
+automation:
+  methods:
+  - method: agent
+    models: [Claude, Gemini, ChatGPT]
+    tool_setup: "Written with the help of AI: Claude, Gemini and ChatGPT wrote the Lean files."
+fidelity:
+  divergences: >-
+    The conditions on liminf in Theorem 1.1 are written with a uniform lower bound. The Hamiltonian
+    of a ring with fewer sites than the range of the interaction is a convention. The gap of the even
+    rings in the theorem of OpenAI is stated as the first spacing with multiplicity. Several proofs
+    differ from the paper, see WHAT_TO_READ.md.
+review:
+  status: agent-reviewed
+  reviewers: [Claude]
+  notes: "Claude compared each Lean statement in this entry with the paper. Lean's kernel and lake comparator checked the proofs."
+alignment:
+  namespace: UniqueGroundState1DSpectralGap
+  statements:
+  - source: "Theorem 1.1, conditions (1) to (4)"
+    lean: UniqueGroundState1DSpectralGap.theorem_1_1_equivalence
+    module: RegistryChallenge
+    status: proved
+    note: >-
+      For every chain these are equivalent: exactly one ground state with a positive gap, a uniform
+      gap of all long rings without a twist, the same for the long rings of length b n for some b >=
+      1, and a certificate at some positive rational number. Hypotheses: the theorems of Ukai and Li
+      and Zou.
+  - source: "Theorem 1.1, the certificate at h"
+    lean: UniqueGroundState1DSpectralGap.theorem_1_1_certificate
+    module: RegistryChallenge
+    status: proved
+    note: >-
+      For every positive rational h a certificate at h exists if and only if there is exactly one
+      ground state and its gap is larger than h. Hypotheses: the theorems of Ukai and Li and Zou.
+  - source: "Theorem 1.1, the existence of a certificate is semidecidable"
+    lean: UniqueGroundState1DSpectralGap.theorem_1_1_semidecidable
+    module: RegistryChallenge
+    status: proved
+    note: >-
+      One computable procedure for all chains accepts at some stage if and only if the chain has a
+      certificate. It reads rational boxes for the entries. Hypotheses: the theorem of Tarski.
+  - source: "Section 1, recognition in finite time"
+    lean: UniqueGroundState1DSpectralGap.theorem_1_1_recognition
+    module: RegistryChallenge
+    status: proved
+    note: >-
+      One computable procedure for all chains accepts at some stage if and only if there is exactly
+      one ground state and its gap is positive. Nothing is promised about the chain. Hypotheses: the
+      theorems of Ukai, Li and Zou and Tarski.
+  - source: "Abstract and Section 6, convergent lower bounds"
+    lean: UniqueGroundState1DSpectralGap.theorem_1_1_lower_bounds
+    module: RegistryChallenge
+    status: proved
+    note: >-
+      One computable function for all chains gives fractions that never decrease. They converge to
+      the gap if there is exactly one ground state, and all of them are 0 otherwise. Hypotheses: the
+      theorems of Ukai, Li and Zou and Tarski.
+  - source: "Theorem 1.1, the gap is computable"
+    lean: UniqueGroundState1DSpectralGap.theorem_1_1_gap
+    module: RegistryChallenge
+    status: proved
+    note: >-
+      One computable procedure for all chains: under uniqueness it stops for every rational delta >
+      0 with a fraction within delta of the gap. The gap 0 is included. The entries are read as
+      rational boxes of any precision. Hypotheses: the theorems of Ukai, Li and Zou and Tarski.
+  - source: "Theorem 1.1, the gap of a chain with computable entries"
+    lean: UniqueGroundState1DSpectralGap.theorem_1_1_gap_program
+    module: RegistryChallenge
+    status: proved
+    note: >-
+      One partial recursive function takes d, r, a program for the entries and a rational delta > 0,
+      and returns under uniqueness a fraction within delta of the gap. Hypotheses: the theorems of
+      Ukai, Li and Zou and Tarski.
+  - source: "Proposition 2.1"
+    lean: UniqueGroundState1DSpectralGap.proposition_2_1
+    module: RegistryChallenge
+    status: proved
+    note: >-
+      If for some b >= 1 the rings without a twist of all large lengths b n have a first spacing of
+      at least delta > 0, there is exactly one ground state among all states, and its gap is at
+      least delta. Hypotheses: the theorem of Li and Zou.
+  - source: "Theorem 3.1, positive gap"
+    lean: UniqueGroundState1DSpectralGap.theorem_3_1_positive_gap
+    module: RegistryChallenge
+    status: proved
+    note: >-
+      For exactly one ground state with a gap > 0, uniformly in the twist: the first spacings of the
+      rings converge to the gap, long rings have a simple ground level, and the distance functions
+      of the spectra above the ground energies converge on bounded intervals to the one of the
+      infinite chain. The gap is the lowest point of the spectrum above 0. Hypotheses: the theorem
+      of Ukai.
+  - source: "Theorem 3.1, gap zero"
+    lean: UniqueGroundState1DSpectralGap.theorem_3_1_zero_gap
+    module: RegistryChallenge
+    status: proved
+    note: >-
+      For exactly one ground state with gap 0 the first spacings of the rings converge to 0,
+      uniformly in the twist.
+  - source: "Theorem 3.1, the spectrum of K"
+    lean: UniqueGroundState1DSpectralGap.theorem_3_1_spectrum
+    module: RegistryChallenge
+    status: proved
+    note: >-
+      For exactly one ground state the cyclic representation and its Hamiltonian exist, and the
+      spectrum of the Hamiltonian is the set that Theorem 3.1 uses.
+  - source: "Theorem 4.1"
+    lean: UniqueGroundState1DSpectralGap.theorem_4_1
+    module: RegistryChallenge
+    status: proved
+    note: >-
+      Under the bounds of the theorem the gap of G + s V is at least g (1 - s eps C(M,h)/k) > h for
+      all 0 <= s <= 1, with the printed constant C(M,h), on rings of at least three sites of any
+      finite dimensions that have at least two basis states in all.
+  - source: "Proposition 5.1"
+    lean: UniqueGroundState1DSpectralGap.proposition_5_1
+    module: RegistryChallenge
+    status: proved
+    note: >-
+      A certificate at h implies exactly one ground state on the line with a gap larger than h.
+      Hypotheses: the theorem of Li and Zou.
+  - source: "Theorem 5.2"
+    lean: UniqueGroundState1DSpectralGap.theorem_5_2
+    module: RegistryChallenge
+    status: proved
+    note: >-
+      If there is exactly one ground state with gap gamma, there is a certificate at every rational
+      h with 0 < h < gamma. Hypotheses: the theorems of Ukai and Li and Zou.
+  - source: "Section 6, the promise problem"
+    lean: UniqueGroundState1DSpectralGap.section_6_promise
+    module: RegistryChallenge
+    status: proved
+    note: >-
+      One computable procedure for all chains and all rational h > 0: under uniqueness and the
+      promise that the gap is 0 or at least h, it stops and says which case holds. Hypotheses: the
+      theorems of Ukai, Li and Zou and Tarski.
+  - source: "Theorem 7.1"
+    lean: UniqueGroundState1DSpectralGap.theorem_7_1
+    module: RegistryChallenge
+    status: proved
+    note: >-
+      One computable procedure for all chains: under uniqueness it stops for every rational delta >
+      0 with a number n0 such that the first spacings of all rings of at least n0 sites, with all
+      twists, are within delta of the gap. Hypotheses: the theorems of Ukai, Li and Zou and Tarski.
+  - source: "Theorem 7.1 for a chain with computable entries"
+    lean: UniqueGroundState1DSpectralGap.theorem_7_1_program
+    module: RegistryChallenge
+    status: proved
+    note: >-
+      One partial recursive function takes d, r, a program for the entries and a rational delta > 0,
+      and returns under uniqueness such a number n0. Hypotheses: the theorems of Ukai, Li and Zou
+      and Tarski.
+  - source: "Section 8, the spin-one Heisenberg chain"
+    lean: UniqueGroundState1DSpectralGap.section_8_heisenberg
+    module: RegistryChallenge
+    status: proved
+    note: >-
+      Exactly one ground state among all states, a gap of at least (log 20)/784, convergence of the
+      first spacings of all rings uniformly in the twist, simple ground levels of all long rings,
+      and programs for the gap and for n0. Hypotheses: the theorems of Ukai, Li and Zou, Tarski and
+      OpenAI.
+  - source: "Section 8, the spin matrices and rotations"
+    lean: UniqueGroundState1DSpectralGap.section_8_rotations
+    module: RegistryChallenge
+    status: proved
+    note: >-
+      The sum of the squares of the spin matrices is 2, and every spin rotation is an on-site
+      symmetry of the chain.
+  - source: "Section 1, the gap of Xu et al."
+    lean: UniqueGroundState1DSpectralGap.section_1_xu
+    module: RegistryChallenge
+    status: proved
+    note: >-
+      For exactly one ground state the supremum of the gaps over all ground states is the gap.
+  - source: "Section 1, the Ising chain"
+    lean: UniqueGroundState1DSpectralGap.section_1_ising
+    module: RegistryChallenge
+    status: proved
+    note: >-
+      The classical ferromagnetic Ising chain has two different uniform ground states with positive
+      gaps, and the first spacing of every ring of at least two sites is 0.
