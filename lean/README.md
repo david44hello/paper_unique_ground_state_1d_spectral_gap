@@ -1,3 +1,18 @@
+<!-- LIVE-LINKS-START -->
+**Checked by three separate proof checkers: Lean 4, nanoda and con-ron. Statements compared with Comparator. Registered on Palomar: [PALOMAR-2026-12-24-000016](https://palomar-registry.org/entry?id=PALOMAR-2026-12-24-000016&version=1).**
+
+All main theorems of the paper are proved, given cited theorems from the literature (listed below; zero custom Lean axioms).
+
+| Check | What it tells the reader | Result |
+|---|---|---|
+| Lean 4 | every step of the proofs is correct | passed |
+| nanoda and con-ron | two other proof checkers, written independently, agree with Lean | passed |
+| Comparator | the theorems that are proved are exactly the ones we state | passed |
+| Palomar | a public registry of Lean proofs, which ran these checks again | registered December 24, 2026 |
+
+Blog & proof news: https://mathpreprints.org/u/davegoel/lean/repo/paper_unique_ground_state_1d_spectral_gap/
+<!-- LIVE-LINKS-END -->
+
 # Lean 4 formalization: A Unique Ground State Makes the 1D Quantum Spectral Gap Computable
 
 This folder proves all theorems of the paper, given four theorems of other authors that are listed below: Theorems 1.1, 3.1, 4.1, 5.2 and 7.1, Propositions 2.1 and 5.1, the promise problem of Section 6, the results on the spin-one Heisenberg chain in Section 8, and the two remarks of Section 1 on the gap of Xu et al. and on the Ising chain. The paper's link is on the front page of this repository.
