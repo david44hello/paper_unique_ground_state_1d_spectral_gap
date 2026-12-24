@@ -1,38 +1,14 @@
 -- Copyright (C) Dave Goel 2026--now. Licensed under the Apache License 2.0; see LICENSE.
 module
 
-public import UniqueGroundState1DSpectralGap.Defs.ExternalInputs
+public import UniqueGroundState1DSpectralGap.Defs.Copies
 
 @[expose] public section
 
 /-!
-# Section 5: Seam-Free Alignment, Light-Cone Propagation, and Exact Window Compression
-
-Pure Mathlib proof (0 external inputs) of the finite-dimensional Section 5 alignment and
-window-compression identities (TeX lines 960–986) for any `circ : UnroundedPeriodicCircuit spec`:
-
-1. **General Ring Gate Layers & Light-Cone Propagation (`SupportedOn`):**
-   For any finite-depth ring unitary `V` built from layers of pairwise-disjoint unitary gates
-   (`RingGateLayer`), conjugating an operator supported on a site set `A : Finset (Fin L)`
-   depends ONLY on the gates intersecting `A` and expands the support to `A` union the arcs of
-   those intersecting gates.
-2. **Off-Window Vanishing After Centering (`centered_submatrix_eq_zero_of_disjoint`):**
-   If an operator `B` on the `L`-site doubled ring is supported strictly outside the aligned
-   `m`-block window `W = [w0 * b, (w0 + m) * b)`, then after centering by its vacuum expectation
-   `B - B vac vac • 1`, its vacuum-padded window compression `(B - B vac vac • 1).submatrix J J`
-   is identically `0`.
-3. **Exact Window Compression Recovery (`seamFree_window_compression_eq_windowOp`,
-   `seamFree_window_compression_4m10`, `periodic_window_compression_eq_windowOp`):**
-   On a doubled ring of `L = circ.b * Lblocks` sites (`m + 2 ≤ Lblocks`, including
-   `Lblocks = 4 * m + 10`) with aligned window `W = [w0 * b, (w0 + m) * b)` (`1 ≤ w0`,
-   `w0 + m + 1 ≤ Lblocks`), whenever each layer of the ring unitary `V` agrees with
-   `circ.layers` on every gate intersecting the `b`-neighborhood `[(w0 - 1) * b, (w0 + m + 1) * b)`
-   of `W` (allowing completely arbitrary seam gates outside that neighborhood), the `J`-compression
-   of the sum of all `L` centered truncated terms
-   `∑ z : Fin L, (B_z - B_z vac vac • 1)` equals **EXACTLY**
-   `windowOp hD m hm (computedUnroundedEdgeMatrix spec circ)` — recovering all `m - 1` interior
-   two-block edges AND both partial edges `leftVacuumCompress` (`l(a₀)_0`) and
-   `rightVacuumCompress` (`r(a₀)_{m-1}`).
+This file proves support propagation and exact seam-free window compression.
+Main results are `ringGateLayer_conj_lightCone`, `centered_submatrix_eq_zero_of_disjoint`,
+`seamFree_window_compression_eq_windowOp`, and `seamFree_window_compression_4m10`.
 -/
 
 namespace UniqueGroundState1DSpectralGap
@@ -329,7 +305,7 @@ theorem supportedOn_mul {d n : ℕ} {S : Finset (Fin n)} {A B : LocalObs d n}
         (fun k hk => ⟨(hρ' k hk).symm.trans (hOut k hk).1, by simp [swap, hk, (hOut k hk).2]⟩)
     rw [hAeq, hBeq]
 
-/-- Two operators supported on disjoint site sets commute! -/
+/-- Two operators supported on disjoint site sets commute. -/
 theorem supportedOn_comm_of_disjoint {d n : ℕ} {S T : Finset (Fin n)} (hdisj : Disjoint S T)
     {A B : LocalObs d n} (hA : SupportedOn S A) (hB : SupportedOn T B) :
     A * B = B * A := by
@@ -386,7 +362,7 @@ theorem supportedOn_comm_of_disjoint {d n : ℕ} {S T : Finset (Fin n)} (hdisj :
   · exact absurd (fun k hkS hkT => h2 k hkT hkS) h1
   · rfl
 
--- `ringArc` is defined in `Defs/ExternalInputs.lean`.
+-- `mem_ringArc_iff` describes arc membership using an index within the arc.
 
 theorem mem_ringArc_iff {n : ℕ} (hn : 0 < n) (p len : ℕ) (k : Fin n) :
     k ∈ ringArc hn p len ↔ ∃ j : Fin len, ringSite n hn ⟨p % n, Nat.mod_lt _ hn⟩ j.val = k := by
@@ -414,7 +390,7 @@ theorem embedOnRing_supportedOn {d len n : ℕ} (hn : 0 < n) (p : ℕ) (A : Loca
 
 /-! ### Part 2: General `RingGateLayer` Light-Cone Propagation & Gate-Locality -/
 
--- `RingGate`, `RingGate.arc`, `RingGate.mat` are defined in `Defs/ExternalInputs.lean`.
+-- `RingGate.mat_unitary` proves that a gate matrix is unitary.
 
 theorem RingGate.mat_unitary {dDbl n : ℕ} (hn : 0 < n) (g : RingGate dDbl n) :
     g.mat hn * (g.mat hn)ᴴ = 1 ∧ (g.mat hn)ᴴ * g.mat hn = 1 := by
@@ -428,7 +404,7 @@ theorem RingGate.mat_supportedOn {dDbl n : ℕ} (hn : 0 < n) (g : RingGate dDbl 
   embedOnRing_supportedOn hn g.start g.U
 
 -- `RingGateLayer`, `RingGateLayer.unitary`, `ringCircuitUnitary`, `RingGateLayer.AgreesOnRegion`
--- are defined in `Defs/ExternalInputs.lean`.
+-- `list_prod_unitary_sf` proves that a finite list of unitary matrices has a unitary product.
 
 private theorem list_prod_unitary_sf {ι : Type*} [Fintype ι] [DecidableEq ι]
     (ms : List (Matrix ι ι ℂ)) (hu : ∀ M ∈ ms, M * Mᴴ = 1 ∧ Mᴴ * M = 1) :
@@ -523,8 +499,8 @@ theorem RingGateLayer.gate_arc_subset_propagateSupport {dDbl n : ℕ} {hn : 0 < 
   exact ⟨g, List.mem_filter.mpr ⟨hg, decide_eq_true hhit⟩, hx⟩
 
 /-- **Single-layer Light-Cone & Gate-Locality Theorem (pure finite-dimensional matrix algebra):**
-For ANY `RingGateLayer` `L` and ANY operator `B` supported on `A : Finset (Fin n)`:
-1. `L.unitary * B * L.unitaryᴴ` depends ONLY on the gates of `L` intersecting `A`:
+For any `RingGateLayer` `L` and any operator `B` supported on `A : Finset (Fin n)`:
+1. `L.unitary * B * L.unitaryᴴ` depends only on the gates of `L` intersecting `A`:
    `L.unitary * B * L.unitaryᴴ = U_hit * B * U_hitᴴ`;
 2. `L.unitary * B * L.unitaryᴴ` is supported on `L.propagateSupport A`. -/
 theorem ringGateLayer_conj_lightCone {dDbl n : ℕ} {hn : 0 < n}
@@ -588,7 +564,7 @@ theorem ringGateLayer_conj_lightCone {dDbl n : ℕ} {hn : 0 < n}
     (supportedOn_conjTranspose hUhit_supp)
 
 /-- If two `RingGateLayer`s agree on a region `R` containing `A`, then conjugating any
-`A`-supported operator gives the EXACT SAME result (and the EXACT SAME propagated support!). -/
+`A`-supported operator gives the exact same result (and the exact same propagated support). -/
 theorem ringGateLayer_conj_eq_of_agreesOnRegion {dDbl n : ℕ} {hn : 0 < n}
     (L₁ L₂ : RingGateLayer dDbl n hn) (R A : Finset (Fin n)) (hAR : A ⊆ R)
     (hagree : L₁.AgreesOnRegion L₂ R) (B : LocalObs dDbl n) (hB : SupportedOn A B) :
@@ -945,7 +921,7 @@ theorem alignedWindowPad_vac {dDbl b Lblocks m : ℕ} (hdDbl : 0 < dDbl)
 If an operator `B` on the `L = b * Lblocks`-site ring is supported on a site set `A`
 **disjoint** from the aligned `m`-block window `W = [w0 * b, (w0 + m) * b)`, then after
 centering by its vacuum expectation `B - B vac vac • 1`, its `alignedWindowPad`-compression
-is identically `0`! -/
+is identically `0`. -/
 theorem centered_submatrix_eq_zero_of_disjoint {dDbl b Lblocks m : ℕ} (hdDbl : 0 < dDbl)
     (w0 : ℕ) (hw : w0 + m ≤ Lblocks)
     (A : Finset (Fin (b * Lblocks))) (hdisj : Disjoint A (alignedWindowSites b Lblocks m w0))
@@ -1021,8 +997,8 @@ private theorem mem_intervalArc_of_le {n : ℕ} (hn : 0 < n) (base lo hi t : ℕ
   have : base + lo + (t - lo) = base + t := by omega
   rw [this]
 
-/-- Exact single-layer causal-cone equivalence between `unroundedLayerUnitaryOnRing` on ANY ring
-of size `n` (`3 * b ≤ n`, `b ∣ n`) and `unroundedLocalLayerUnitary b layer` embedded at `y * b`! -/
+/-- Exact single-layer causal-cone equivalence between `unroundedLayerUnitaryOnRing` on any ring
+of size `n` (`3 * b ≤ n`, `b ∣ n`) and `unroundedLocalLayerUnitary b layer` embedded at `y * b`. -/
 private theorem unroundedLayer_causal_cone_eq {dDbl period b n : ℕ}
     (hn : 0 < n) (hP : 1 ≤ period) (hb_pos : 1 ≤ b)
     (hpb : period ∣ b) (hbn : b ∣ n) (h3b : 3 * b ≤ n)
@@ -1056,7 +1032,7 @@ private theorem unroundedLayer_causal_cone_eq {dDbl period b n : ℕ}
     exact Nat.le_of_mul_le_mul_right h2 (by omega)
   let Lring := layer.toRingGateLayer hn hP hpn
   have hUring_eq : Uring = Lring.unitary := (layer.toRingGateLayer_unitary_eq hn hP hpn).symm
-  -- Lift `Uloc` into the `n`-site ring as a `RingGateLayer` consisting of gates inside `[y*b, y*b + 2*b)`!
+  -- Lift `Uloc` into the `n`-site ring as a `RingGateLayer` consisting of gates inside `[y*b, y*b + 2*b)`
   let relQ : ℕ → ℕ := fun q => (q + kn - (y * kb) % kn) % kn
   let qOfRel : ℕ → ℕ := fun r => (r + (y * kb) % kn) % kn
   have hrel_mod : ∀ r, r < 2 * kb →
@@ -1082,7 +1058,7 @@ private theorem unroundedLayer_causal_cone_eq {dDbl period b n : ℕ}
           _ = _ := by rw [hkn_eq]
       rw [hmul, Nat.mul_add_mod_self_right]
     rw [h1, Nat.add_mul, Nat.add_mod, h2, ← Nat.add_mod, Nat.add_comm (r * period)]
-  -- Build a `RingGateLayer` for `embedOnRing (y*b) Uloc` using gates `(g, qOfRel r)` with `r * period + g.start + g.len ≤ 2 * b`!
+  -- Build a `RingGateLayer` for `embedOnRing (y*b) Uloc` using gates `(g, qOfRel r)` with `r * period + g.start + g.len ≤ 2 * b`
   let locPairs := (layer.gates.flatMap (fun g =>
     (List.range (2 * b / period)).map (fun r => (g, r)))).filter
       (fun gr => decide (gr.2 * period + gr.1.start + gr.1.len ≤ 2 * b))
@@ -1117,7 +1093,7 @@ private theorem unroundedLayer_causal_cone_eq {dDbl period b n : ℕ}
     unfold RingGate.mat mkRingGate
     congr 1; apply Fin.ext; dsimp only
     rw [← Nat.add_assoc, Nat.add_mod, ← hrel_mod gr.2 hr_lt, ← Nat.add_mod]
-  -- Every gate in `Lring` whose arc intersects `intervalArc hn (y*b) lo hi` appears in `locPairs`!
+  -- Every gate in `Lring` whose arc intersects `intervalArc hn (y*b) lo hi` appears in `locPairs`
   have hgate_arc_in_cone : ∀ (g : UnroundedPeriodicGate dDbl period) (q : ℕ),
       g ∈ layer.gates → q < kn →
       ¬ Disjoint (ringArc hn (q * period + g.start) g.len) (intervalArc hn (y * b) lo hi) →
@@ -1185,16 +1161,9 @@ private theorem unroundedLayer_causal_cone_eq {dDbl period b n : ℕ}
         _ = n := hkn_eq
     have hgs_i_lt : g.start + i.val < 2 * period := by
       have := g.hStart; have := i.isLt; have := g.hLenLe; omega
-    -- `r * period + g.start + i.val` cannot wrap past `n` without landing `< g.start + i.val < lo`?
-    -- Wait: if it wraps past `n`, then `r * period + g.start + i.val - n = lo + j.val`, so
-    -- `r * period ≥ n - (g.start + i.val) + lo ≥ n - 2 * period + lo` -> actually `r * period + g.start + i.val < n + 2 * period`.
-    -- Even better: `r * period + g.start + i.val < n` because `r ≤ kn - 1` so `r * period ≤ n - period`,
-    -- and if `r * period + g.start + i.val ≥ n`, then `r * period + g.start + i.val - n < g.start + i.val - period < i.val < g.len ≤ layer.maxGateLen ≤ lo`!!
-    -- OH!! THAT'S SO CLEAN! Check:
-    -- Since `r ≤ kn - 1`, `r * period + period ≤ kn * period = n`.
-    -- Since `g.start < period`, `r * period + g.start < n`.
-    -- Therefore `r * period + g.start + i.val < n + i.val < n + g.len ≤ n + layer.maxGateLen ≤ n + lo`!
-    -- So it CANNOT wrap past `n` and equal `lo + j.val ≥ lo`!!
+    -- Since `r ≤ kn - 1` and `g.start < period`, we have `r * period + g.start < n`. So
+    -- `r * period + g.start + i.val < n + i.val < n + g.len ≤ n + layer.maxGateLen ≤ n + lo`:
+    -- if it wraps past `n`, it cannot be equal to `lo + j.val ≥ lo`.
     have hno_wrap : r * period + g.start + i.val < n := by
       by_contra hge; push_neg at hge
       have hr_le : (r + 1) * period ≤ n := by
@@ -1233,7 +1202,7 @@ private theorem unroundedLayer_causal_cone_eq {dDbl period b n : ℕ}
     apply mem_intervalArc_of_le hn (y * b) (lo - layer.maxGateLen) (hi + layer.maxGateLen)
     · have := i.isLt; omega
     · have := t.isLt; have := j.isLt; omega
-  -- Build `Lloc : RingGateLayer dDbl n hn` from `locRingGates` and compare via `ringGateLayer_conj_eq_of_agreesOnRegion`!
+  -- Build `Lloc : RingGateLayer dDbl n hn` from `locRingGates` and compare via `ringGateLayer_conj_eq_of_agreesOnRegion`
   let locRingGates : List (RingGate dDbl n) :=
     locPairs.map (fun gr => mkRingGate gr.1 (qOfRel gr.2))
   have hloc_disj : locRingGates.Pairwise (fun a b => Disjoint (a.arc hn) (b.arc hn)) := by
@@ -1346,9 +1315,9 @@ private theorem unroundedLayer_causal_cone_eq {dDbl period b n : ℕ}
 /-- Multi-layer causal-cone & seam-free gate-locality theorem for `UnroundedPeriodicCircuit`:
 1. Conjugating `embedOnRing hn (y * b + S + x) (doubledInteraction spec)` by
    `unroundedCircuitUnitaryOnRing circ n hn` equals `embedOnRing hn (y * b) (unroundedLocalCircConj ...)`.
-2. For ANY `V_layers : List (RingGateLayer dDbl n hn)` of length `circ.layers.length` whose
+2. For any `V_layers : List (RingGateLayer dDbl n hn)` of length `circ.layers.length` whose
    `ℓ`-th layer agrees with `(circ.layers[ℓ]).toRingGateLayer` on `intervalArc hn (y * b) 0 (2 * circ.b)`,
-   conjugating by `ringCircuitUnitary V_layers` gives the **EXACT SAME** operator! -/
+   conjugating by `ringCircuitUnitary V_layers` gives the **exact same** operator. -/
 theorem unroundedCircuit_causal_cone_and_seamFree_eq {spec : SpinChainSpec}
     (circ : UnroundedPeriodicCircuit spec) (n : ℕ) (hn : 0 < n)
     (hbn : circ.b ∣ n) (h3b : 3 * circ.b ≤ n) (y : ℕ) (x : Fin circ.b)
@@ -1455,10 +1424,10 @@ theorem unroundedCircuit_causal_cone_and_seamFree_eq {spec : SpinChainSpec}
 def windowNeighborhood (b Lblocks m w0 R : ℕ) : Finset (Fin (b * Lblocks)) :=
   Finset.univ.filter (fun k => w0 * b - R ≤ k.val ∧ k.val < (w0 + m) * b + R)
 
-/-- Backward light-cone protection for ANY off-window site `z = (y * b + S + x) % L`:
+/-- Backward light-cone protection for any off-window site `z = (y * b + S + x) % L`:
 as long as each layer of `V_layers` agrees with `circ.layers` on `[(w0 - 1) * b, (w0 + m + 1) * b)`,
-no gate of `V_layers` (even arbitrary seam gates outside that region!) can propagate an
-off-window term into the aligned `m`-block window `W`! -/
+no gate of `V_layers` (even arbitrary seam gates outside that region) can propagate an
+off-window term into the aligned `m`-block window `W`. -/
 theorem offWindow_term_supported_disjoint {spec : SpinChainSpec}
     (circ : UnroundedPeriodicCircuit spec) (Lblocks m w0 : ℕ)
     (hm : 2 ≤ m) (hw0_lo : 1 ≤ w0) (hw0_hi : w0 + m + 1 ≤ Lblocks)
@@ -1484,7 +1453,7 @@ theorem offWindow_term_supported_disjoint {spec : SpinChainSpec}
   have hL_eq : Lblocks * circ.b = circ.b * Lblocks := Nat.mul_comm Lblocks circ.b
   have hpn : circ.period ∣ circ.b * Lblocks := dvd_trans circ.hb_dvd ⟨Lblocks, rfl⟩
   -- Helper: any gate `g` of length `≤ m_ℓ` (`m_ℓ + R' ≤ S`) hitting `windowNeighborhood ... R'`
-  -- has its entire arc contained inside `windowNeighborhood ... (R' + m_ℓ)`!
+  -- has its entire arc contained inside `windowNeighborhood ... (R' + m_ℓ)`
   have hgate_expand : ∀ (g : RingGate (spec.d * spec.d) (circ.b * Lblocks)) (R' mL : ℕ),
       R' + mL ≤ S → g.len ≤ mL →
       ¬ Disjoint (g.arc hL) (windowNeighborhood circ.b Lblocks m w0 R') →
@@ -1497,7 +1466,7 @@ theorem offWindow_term_supported_disjoint {spec : SpinChainSpec}
     intro v hv
     obtain ⟨j, rfl⟩ := (mem_ringArc_iff hL _ _ v).mp hv
     simp only [windowNeighborhood, Finset.mem_filter, Finset.mem_univ, true_and, ringSite]
-    -- Compare `(g.start + j) % L` with `(g.start + i) % L`!
+    -- Compare `(g.start + j) % L` with `(g.start + i) % L`
     let L := circ.b * Lblocks
     set a := (g.start % L + i.val) % L
     have ha_lo : w0 * circ.b - R' ≤ a := huN.1
@@ -1509,7 +1478,7 @@ theorem offWindow_term_supported_disjoint {spec : SpinChainSpec}
       have h1 : circ.b ≤ w0 * circ.b := by
         simpa [one_mul] using Nat.mul_le_mul_right circ.b hw0_lo
       omega
-    -- Show `(g.start % L + j.val) % L` is either `a + (j - i)` or `a - (i - j)`!
+    -- Show `(g.start % L + j.val) % L` is either `a + (j - i)` or `a - (i - j)`
     by_cases hij : i.val ≤ j.val
     · have hstep : (g.start % L + j.val) % L = (a + (j.val - i.val)) % L := by
         have : g.start % L + j.val = (g.start % L + i.val) + (j.val - i.val) := by omega
@@ -1531,7 +1500,7 @@ theorem offWindow_term_supported_disjoint {spec : SpinChainSpec}
         by_cases hwrap : b + (i.val - j.val) < L
         · rw [Nat.mod_eq_of_lt hwrap] at h1; omega
         · rw [Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by omega)] at h1
-          -- Then `a = b + (i - j) - L < i - j < mL`, contradicting `mL ≤ a`!
+          -- Then `a = b + (i - j) - L < i - j < mL`, contradicting `mL ≤ a`
           omega
       change w0 * circ.b - (R' + mL) ≤ (g.start % L + j.val) % L ∧
         (g.start % L + j.val) % L < (w0 + m) * circ.b + (R' + mL)
@@ -1611,7 +1580,7 @@ theorem offWindow_term_supported_disjoint {spec : SpinChainSpec}
           (vl.propagateSupport A) (vl.unitary * acc) hdisj' ?_
         rw [Matrix.conjTranspose_mul]
         simpa [Matrix.mul_assoc] using hcone
-  -- Base case `A₀ = ringArc hL (y * b + S + x) spec.r` is disjoint from `windowNeighborhood ... S`!
+  -- Base case `A₀ = ringArc hL (y * b + S + x) spec.r` is disjoint from `windowNeighborhood ... S`
   have hdisj0 : Disjoint (ringArc hL (y.val * circ.b + S + x.val) spec.r)
       (windowNeighborhood circ.b Lblocks m w0 S) := by
     rw [Finset.disjoint_left]
@@ -2023,7 +1992,7 @@ private theorem reindex_eL_computedUnroundedEdge {spec : SpinChainSpec}
           (Fin.ext hbi.2.symm)
       simp only [Equiv.symm_symm, harg]
     · rw [if_neg h, if_neg (fun h' => h (hiff.mpr h'))]
-  -- Step 3: Subtract `e00 • 1` (`e00 = edgeSum vac vac`)!
+  -- Step 3: Subtract `e00 • 1` (`e00 = edgeSum vac vac`)
   have he00 : rawEdge (fun _ => ⟨0, hD⟩) (fun _ => ⟨0, hD⟩) = edgeSum vac vac := by
     have hv_eL : eL (fun _ => ⟨0, hD⟩) = vac := by
       funext k; change (finFunctionFinEquiv (m := dDbl) (n := circ.b)).symm ⟨0, hD⟩ _ = ⟨0, hdDbl⟩
@@ -2043,21 +2012,22 @@ private theorem reindex_eL_computedUnroundedEdge {spec : SpinChainSpec}
   · have hne : eL.symm σ ≠ eL.symm τ := fun h => hst (eL.symm.injective h)
     rw [Matrix.one_apply_ne hne, Matrix.one_apply_ne hst]
 
-/-- **MAIN THEOREM (Exact Seam-Free Window Compression Recovery — TeX 960–986, 100% Pure Mathlib):**
+/-- **The compression to a window away from the seam:**
 On a doubled ring of `L = circ.b * Lblocks` microscopic sites (`m ≥ 2`, `1 ≤ w0`, `w0 + m + 1 ≤ Lblocks`)
 with aligned `m`-block window `W = [w0 * b, (w0 + m) * b)` and vacuum-padding embedding
 `J = alignedWindowPad hdDbl w0 hw`:
-For ANY finite-depth ring unitary `V = ringCircuitUnitary V_layers` of depth `circ.layers.length`
-whose layers agree with `circ.layers` on every gate intersecting the `b`-neighborhood
-`[(w0 - 1) * b, (w0 + m + 1) * b)` of `W` (allowing completely arbitrary seam gates outside!),
-let `B z := V * embedOnRing hL z (doubledInteraction spec) * Vᴴ` be the `L` truncated ring terms.
-Then the `J`-compression of the sum of ALL `L` centered truncated terms equals **EXACTLY**:
+For any finite-depth ring unitary `V = ringCircuitUnitary V_layers` with equal layer count
+(`V_layers.length = circ.layers.length`) whose layers agree with `circ.layers` on every gate
+intersecting the `b`-neighborhood `[(w0 - 1) * b, (w0 + m + 1) * b)` of `W` (allowing arbitrary
+seam gates outside), let `B z := V * embedOnRing hL z (doubledInteraction spec) * Vᴴ` be the `L`
+truncated ring terms.
+Then the `J`-compression of the sum of all `L` centered truncated terms equals **exactly**:
 ```
   (∑ z : Fin L, (B z - B z vac vac • 1)).submatrix J J
     = windowOp hD m hm (computedUnroundedEdgeMatrix spec circ)
 ```
-recovering all `m - 1` interior two-block edges AND both partial edges `leftVacuumCompress`
-(`l(a₀)_0`) and `rightVacuumCompress` (`r(a₀)_{m-1}`)! -/
+recovering all `m - 1` interior two-block edges and both partial edges `leftVacuumCompress`
+(`l(a₀)_0`) and `rightVacuumCompress` (`r(a₀)_{m-1}`). -/
 theorem seamFree_window_compression_eq_windowOp {spec : SpinChainSpec}
     (circ : UnroundedPeriodicCircuit spec) (Lblocks m w0 : ℕ)
     (hm : 2 ≤ m) (hw0_lo : 1 ≤ w0) (hw0_hi : w0 + m + 1 ≤ Lblocks)
@@ -2085,7 +2055,7 @@ theorem seamFree_window_compression_eq_windowOp {spec : SpinChainSpec}
   have hLbPos : 0 < Lblocks := by omega
   have hLb3 : 3 ≤ Lblocks := by omega
   set S := (circ.layers.map (·.maxGateLen)).sum
-  -- Step 1: Reindex `∑ z : Fin L` by `(y, x) : Fin Lblocks × Fin circ.b ↦ (y * b + S + x) % L`!
+  -- Step 1: Reindex `∑ z : Fin L` by `(y, x) : Fin Lblocks × Fin circ.b ↦ (y * b + S + x) % L`
   let idxOf : Fin Lblocks × Fin circ.b → Fin L := fun p =>
     ⟨(p.1.val * circ.b + S + p.2.val) % L, Nat.mod_lt _ hL⟩
   have hidx_bij : Function.Bijective idxOf := by
@@ -2128,7 +2098,7 @@ theorem seamFree_window_compression_eq_windowOp {spec : SpinChainSpec}
     · ext σ τ; simp [Matrix.submatrix_apply, Matrix.sum_apply]
     · exact (Equiv.sum_comp idxEquiv _).symm
   rw [hsub_sum, Fintype.sum_prod_type]
-  -- Step 2: For each block `y : Fin Lblocks`, evaluate `∑ x : Fin circ.b, (B (idxOf (y, x)) - ...).submatrix J J`!
+  -- Step 2: For each block `y : Fin Lblocks`, evaluate `∑ x : Fin circ.b, (B (idxOf (y, x)) - ...).submatrix J J`
   let a₀ := computedUnroundedEdgeMatrix spec circ
   let pad := blockWindowPad (Lblocks := Lblocks) (m := m) hD w0 (by omega)
   let eL : (Fin Lblocks → Fin (dDbl ^ circ.b)) ≃ (Fin L → Fin dDbl) :=
@@ -2212,7 +2182,7 @@ theorem seamFree_window_compression_eq_windowOp {spec : SpinChainSpec}
     have hJσ : J σ = eL (pad σ) := alignedWindowPad_eq_eL_comp hdDbl circ.hb_pos w0 (by omega) σ
     have hJτ : J τ = eL (pad τ) := alignedWindowPad_eq_eL_comp hdDbl circ.hb_pos w0 (by omega) τ
     rw [hJσ, hJτ, Equiv.symm_apply_apply, Equiv.symm_apply_apply]
-  -- Step 3: Restrict `∑ y : Fin Lblocks` to the `m + 1` active edges `{w0 - 1, w0, ..., w0 + m - 1}`!
+  -- Step 3: Restrict `∑ y : Fin Lblocks` to the `m + 1` active edges `{w0 - 1, w0, ..., w0 + m - 1}`
   let activeSet : Finset (Fin Lblocks) := Finset.univ.filter (fun y => w0 - 1 ≤ y.val ∧ y.val < w0 + m)
   have hsum_active :
       ∑ y : Fin Lblocks, ∑ x : Fin circ.b, (B (idxEquiv (y, x)) - B (idxEquiv (y, x)) vac vac • 1).submatrix J J =
@@ -2223,7 +2193,7 @@ theorem seamFree_window_compression_eq_windowOp {spec : SpinChainSpec}
       simp only [activeSet, Finset.mem_filter, Finset.mem_univ, true_and] at hyNot
       exact hoff_zero y (by omega)
   rw [hsum_active]
-  -- Split `activeSet` into `{w0 - 1} ∪ {w0 + i | i : Fin (m - 1)} ∪ {w0 + m - 1}`!
+  -- Split `activeSet` into `{w0 - 1} ∪ {w0 + i | i : Fin (m - 1)} ∪ {w0 + m - 1}`
   let yL : Fin Lblocks := ⟨w0 - 1, by omega⟩
   let yR : Fin Lblocks := ⟨w0 + m - 1, by omega⟩
   let yInt (i : Fin (m - 1)) : Fin Lblocks := ⟨w0 + i.val, by have := i.isLt; omega⟩
@@ -2268,7 +2238,7 @@ theorem seamFree_window_compression_eq_windowOp {spec : SpinChainSpec}
   abel
 
 /-- **Corollary (`seamFree_window_compression_4m10`):**
-Specialization of `seamFree_window_compression_eq_windowOp` to the TeX 960–986 ring size
+Specialization of `seamFree_window_compression_eq_windowOp` to the ring size
 `L = circ.b * (4 * m + 10)` (`m ≥ 2`), with any aligned window offset `w0` satisfying
 `1 ≤ w0` and `w0 + m + 1 ≤ 4 * m + 10` (e.g. placed at distance `> 2 * S + 2 * r` from any
 exceptional seam `E_s`). -/
@@ -2295,33 +2265,5 @@ theorem seamFree_window_compression_4m10 {spec : SpinChainSpec}
     (∑ z : Fin L, (B z - B z vac vac • (1 : LocalObs dDbl L))).submatrix J J =
       windowOp hD m hm (computedUnroundedEdgeMatrix spec circ) :=
   seamFree_window_compression_eq_windowOp circ (4 * m + 10) m w0 hm hw0_lo hw0_hi V_layers hlen hagree
-
-/-- **Corollary (`periodic_window_compression_eq_windowOp`):**
-For the pure periodic circuit unitary `U = unroundedCircuitUnitaryOnRing circ L hL` on
-`L = circ.b * Lblocks` sites (`m ≥ 2`, `1 ≤ w0`, `w0 + m + 1 ≤ Lblocks`), the `alignedWindowPad`
-compression of the sum of all `L` centered conjugated terms equals **EXACTLY**
-`windowOp hD m hm (computedUnroundedEdgeMatrix spec circ)`. -/
-theorem periodic_window_compression_eq_windowOp {spec : SpinChainSpec}
-    (circ : UnroundedPeriodicCircuit spec) (Lblocks m w0 : ℕ)
-    (hm : 2 ≤ m) (hw0_lo : 1 ≤ w0) (hw0_hi : w0 + m + 1 ≤ Lblocks) :
-    let dDbl := spec.d * spec.d
-    let hdDbl : 0 < dDbl := Nat.mul_pos (by have := spec.hd; omega) (by have := spec.hd; omega)
-    let hD : 0 < dDbl ^ circ.b := block_dim_pos spec.hd
-    let L := circ.b * Lblocks
-    let hL : 0 < L := Nat.mul_pos (Nat.lt_of_lt_of_le Nat.zero_lt_one circ.hb_pos) (by omega)
-    let vac : Fin L → Fin dDbl := fun _ => ⟨0, hdDbl⟩
-    let J := alignedWindowPad (dDbl := dDbl) (b := circ.b) (Lblocks := Lblocks) (m := m) hdDbl w0 (by omega)
-    let U := unroundedCircuitUnitaryOnRing circ L hL
-    let B : Fin L → LocalObs dDbl L := fun z => U * embedOnRing hL z (doubledInteraction spec) * Uᴴ
-    (∑ z : Fin L, (B z - B z vac vac • (1 : LocalObs dDbl L))).submatrix J J =
-      windowOp hD m hm (computedUnroundedEdgeMatrix spec circ) := by
-  intro dDbl hdDbl hD L hL vac J U B
-  have hpn : circ.period ∣ L := dvd_trans circ.hb_dvd ⟨Lblocks, rfl⟩
-  have hU_eq : U = ringCircuitUnitary (circ.toRingGateLayers L hL hpn) :=
-    (circ.toRingGateLayers_unitary_eq L hL hpn).symm
-  have hmain := seamFree_window_compression_eq_windowOp circ Lblocks m w0 hm hw0_lo hw0_hi
-    (circ.toRingGateLayers L hL hpn) (by simp [UnroundedPeriodicCircuit.toRingGateLayers])
-    (fun ℓ h1 h2 => by simp [UnroundedPeriodicCircuit.toRingGateLayers]; exact List.Perm.refl _)
-  simpa [B, hU_eq] using hmain
 
 end UniqueGroundState1DSpectralGap

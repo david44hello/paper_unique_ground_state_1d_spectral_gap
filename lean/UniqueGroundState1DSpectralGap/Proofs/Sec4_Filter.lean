@@ -19,16 +19,17 @@ open MeasureTheory Filter
 
 /-! ## Section 4 (Filtering): `(sin u / u)^12` kernel, moment bound, compact Fourier support & IBP
 
-Standalone pure-Mathlib formalization of the Section 4 filtering step:
+The filter function of Section 4:
 - `filterF u = (sin u / u)^12` (`filterF 0 = 1`), `filterNorm = ∫ u, filterF u > 1 / 5`.
-- `filterW h t = a * filterF (a * t) / filterNorm` (`a = h / 24`) and its odd primitive
-  `filterPrimW h t = ∫_{-∞}^t filterW h u du - 1_{[0, ∞)}(t)`.
-- `filter_moment_bound`:
+- `filterW h t = a * filterF (a * t) / filterNorm` (`a = h / 24`) and its primitive
+  `filterPrimW h t` (for `h > 0`, equals `∫_{-∞}^t filterW h u du - 1_{[0, ∞)}(t)`, odd away from
+  `0`, and takes the negative right-tail integral at `t = 0`).
+- `filter_moment_bound` (for `h > 0`, `J ≥ 0`):
   `∫ (1 + 48 J |t|)^8 (w(t) + |W(t)|) dt ≤ 10^4 (1 + 24/h) (1 + 1152 J / h)^8`.
-- `filterW_fourier_zero_of_abs_ge`:
-  `∫ exp(i ω t) w(t) dt = 0` for all `|ω| ≥ h / 2` (proved cleanly via 12D cube representation,
+- `filterW_fourier_zero_of_abs_ge` (for `h > 0`):
+  `∫ exp(i ω t) w(t) dt = 0` for all `|ω| ≥ h / 2` (proved via 12D cube representation,
   Gaussian damping, Fubini, and `fourierIntegral_gaussian`).
-- `filter_ibp_exp`:
+- `filter_ibp_exp` (for `h > 0`):
   `∫ exp(i ω t) w(t) dt = 1 - i ω ∫ exp(i ω t) W(t) dt` for all `ω ∈ ℝ` (yielding Eq. (8)
   `F_s(A) = A + i [D_s(A), H_s]` directly in any Hermitian eigenbasis). -/
 
@@ -48,7 +49,8 @@ noncomputable def filterNorm : ℝ :=
 noncomputable def filterW (h t : ℝ) : ℝ :=
   (h / 24) * filterF ((h / 24) * t) / filterNorm
 
-/-- The odd antiderivative `W(t) = ∫_{-∞}^t w(u) du - 1_{[0, ∞)}(t)`, written directly via tails. -/
+/-- Primitive `W(t)` written directly via tails (for `h > 0`, equals `∫_{-∞}^t w(u) du - 1_{[0, ∞)}(t)`,
+odd away from `0`, and takes the negative right-tail integral at `t = 0`). -/
 noncomputable def filterPrimW (h t : ℝ) : ℝ :=
   if t < 0 then ∫ u in Set.Iic t, filterW h u
   else -(∫ u in Set.Ioi t, filterW h u)
@@ -433,18 +435,6 @@ theorem filterPrimW_abs_eq_tail_of_nonneg {h t : ℝ} (hh : 0 < h) (ht : 0 ≤ t
   simp only [hnot, ↓reduceIte, abs_neg]
   exact abs_of_nonneg (setIntegral_nonneg measurableSet_Ioi (fun u _ => filterW_nonneg hh u))
 
-theorem filterPrimW_abs_le_one {h : ℝ} (hh : 0 < h) (t : ℝ) :
-    |filterPrimW h t| ≤ 1 := by
-  have hint := filterW_integrable hh
-  unfold filterPrimW
-  split_ifs with ht
-  · rw [abs_of_nonneg (setIntegral_nonneg measurableSet_Iic (fun u _ => filterW_nonneg hh u))]
-    rw [← filterW_integral_eq_one hh]
-    exact setIntegral_le_integral hint (Filter.Eventually.of_forall (filterW_nonneg hh))
-  · rw [abs_neg, abs_of_nonneg (setIntegral_nonneg measurableSet_Ioi (fun u _ => filterW_nonneg hh u))]
-    rw [← filterW_integral_eq_one hh]
-    exact setIntegral_le_integral hint (Filter.Eventually.of_forall (filterW_nonneg hh))
-
 theorem filterPrimW_aestronglyMeasurable {h : ℝ} (hh : 0 < h) :
     AEStronglyMeasurable (filterPrimW h) volume := by
   have hint := filterW_integrable hh
@@ -648,7 +638,7 @@ theorem filter_moment_bound {h J : ℝ} (hh : 0 < h) (hJ : 0 ≤ J) :
     have h1 : |t| ≤ 1 + |t| := by linarith
     have hpow : (0 : ℝ) ≤ (1 + 48 * J * |t|) ^ 8 := by positivity
     exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right h1 hpow) (filterW_nonneg hh t)
-  -- Step 2: Tonelli bound on `(1 + 48 * J * |t|)^8 * |filterPrimW h t|` over `Ioi 0` and `Iio 0`!
+  -- Step 2: Tonelli bound on `(1 + 48 * J * |t|)^8 * |filterPrimW h t|` over `Ioi 0` and `Iio 0`
   have htonelli_Ioi :
       ∫⁻ t in Set.Ioi (0 : ℝ), ENNReal.ofReal ((1 + 48 * J * |t|) ^ 8 * |filterPrimW h t|) ≤
       ∫⁻ u in Set.Ioi (0 : ℝ), ENNReal.ofReal (|u| * (1 + 48 * J * |u|) ^ 8 * filterW h u) := by
@@ -729,7 +719,7 @@ theorem filter_moment_bound {h J : ℝ} (hh : 0 < h) (hJ : 0 ≤ J) :
       rw [h1, setLIntegral_congr (MeasureTheory.Iio_ae_eq_Iic.symm)]
     rw [hsplit, hsplit]
     exact add_le_add htonelli_Iio htonelli_Ioi
-  -- Step 3: Deduce integrability and integral bound for `|filterPrimW h t|`!
+  -- Step 3: Deduce integrability and integral bound for `|filterPrimW h t|`
   have hPrim_int : Integrable (fun t : ℝ => (1 + 48 * J * |t|) ^ 8 * |filterPrimW h t|) := by
     have hmeas : AEStronglyMeasurable (fun t : ℝ => (1 + 48 * J * |t|) ^ 8 * |filterPrimW h t|) volume :=
       (((continuous_const.add (continuous_const.mul continuous_abs)).pow 8).aestronglyMeasurable).mul
@@ -746,7 +736,7 @@ theorem filter_moment_bound {h J : ℝ} (hh : 0 < h) (hJ : 0 ≤ J) :
       ofReal_integral_eq_lintegral_ofReal hPrim_int (Filter.Eventually.of_forall (fun t => by positivity)),
       ofReal_integral_eq_lintegral_ofReal hW_t_int (Filter.Eventually.of_forall (fun t => by have := filterW_nonneg hh t; positivity))]
     exact htonelli_all
-  -- Step 4: Combine and substitute `u = a * t`!
+  -- Step 4: Combine and substitute `u = a * t`
   refine ⟨hW_int, hPrim_int, ?_⟩
   have hsum_eq :
       ∫ t : ℝ, (1 + 48 * J * |t|) ^ 8 * (filterW h t + |filterPrimW h t|) =
@@ -822,7 +812,7 @@ theorem filter_moment_bound {h J : ℝ} (hh : 0 < h) (hJ : 0 ≤ J) :
 
 /-! ### Part 4: Compact Fourier support `∫ exp(i ω t) w(t) dt = 0` for `|ω| ≥ h / 2` -/
 
-/-- Exact characteristic-function formula `sin u / u = (1/2) ∫_{[-1, 1]} exp(-i s u) ds`. -/
+/-- Exact characteristic-function formula `filterSinc u = (1/2) ∫_{[-1, 1]} exp(-i s u) ds`. -/
 private theorem filterSinc_eq_setIntegral (u : ℝ) :
     (filterSinc u : ℂ) =
       (1 / 2 : ℂ) * ∫ s in Set.Icc (-1 : ℝ) 1, Complex.exp (-Complex.I * (s : ℂ) * (u : ℂ)) := by
@@ -1025,7 +1015,7 @@ private theorem filterF_fourier_zero_of_abs_ge {ξ : ℝ} (hξ : 12 ≤ |ξ|) :
               Complex.exp (-((c : ℂ)⁻¹) * (u : ℂ) ^ 2) := by rw [hexp]
       rw [hrewrite]
       congr 1
-      -- Swap integrals via `integral_integral_swap`!
+      -- Swap integrals via `integral_integral_swap`
       have hint_prod : Integrable
           (Function.uncurry (fun (u : ℝ) (p : CubeType 12) =>
             Complex.exp (Complex.I * ((η - cubeSum 12 p : ℝ) : ℂ) * (u : ℂ)) *
@@ -1069,12 +1059,12 @@ private theorem filterF_fourier_zero_of_abs_ge {ξ : ℝ} (hξ : 12 ≤ |ξ|) :
           atTop (nhds 0) := by
       rw [Metric.tendsto_atTop]
       intro ε hε
-      -- Bound `‖RHS(c)‖ ≤ Real.sqrt (Real.pi * c) * Real.exp (-(δ^2 / 4) * c) → 0` as `c → ∞`!
+      -- Bound `‖RHS(c)‖ ≤ Real.sqrt (Real.pi * c) * Real.exp (-(δ^2 / 4) * c) → 0` as `c → ∞`
       have hdecay : Tendsto (fun c : ℝ =>
           Real.sqrt (Real.pi * c) * Real.exp (-(δ ^ 2 / 4) * c)) atTop (nhds 0) := by
         rw [Metric.tendsto_atTop]
         intro ε' hε'
-        -- For `c ≥ 1`, `sqrt(π c) ≤ (π + 1) * c` and `exp((δ^2 / 4) * c) ≥ ((δ^2 / 8) * c)^2`!
+        -- For `c ≥ 1`, `sqrt(π c) ≤ (π + 1) * c` and `exp((δ^2 / 4) * c) ≥ ((δ^2 / 8) * c)^2`
         let A : ℝ := (Real.pi + 1) * (8 / δ ^ 2) ^ 2
         obtain ⟨C₀, hC₀⟩ := exists_nat_gt (A / ε')
         refine ⟨max (C₀ : ℝ) 1, fun c hc => ?_⟩
@@ -1105,7 +1095,7 @@ private theorem filterF_fourier_zero_of_abs_ge {ξ : ℝ} (hξ : 12 ≤ |ξ|) :
         have hAc_lt : A / c < ε' := (div_lt_iff₀ hcp).mpr (by
           have := (div_lt_iff₀ hε').mp hc_gt; linarith)
         exact lt_of_le_of_lt hle_Ac hAc_lt
-      -- Notice `(cubeMeasure 12 Set.univ).toReal = 2^12` so `(1/2)^12 * 2^12 = 1`!
+      -- Notice `(cubeMeasure 12 Set.univ).toReal = 2^12` so `(1/2)^12 * 2^12 = 1`
       have hmeas_cube : ∀ n : ℕ, ((cubeMeasure n) Set.univ).toReal = 2 ^ n := by
         intro n
         induction n with
@@ -1179,7 +1169,7 @@ private theorem filterF_fourier_zero_of_abs_ge {ξ : ℝ} (hξ : 12 ≤ |ξ|) :
         _ = Real.sqrt (Real.pi * c) * Real.exp (-(δ ^ 2 / 4) * c) := htot
         _ < ε := h0
     exact tendsto_nhds_unique hlim1 hlim2
-  -- Step 2: Extend from `12 < |ξ|` to `12 ≤ |ξ|` by continuity of the Fourier integral!
+  -- Step 2: Extend from `12 < |ξ|` to `12 ≤ |ξ|` by continuity of the Fourier integral
   rcases lt_or_eq_of_le hξ with hlt | heq
   · exact hstrict ξ hlt
   · let F : ℝ → ℂ := fun η => ∫ u : ℝ, Complex.exp (Complex.I * (η : ℂ) * (u : ℂ)) * (filterF u : ℂ)
@@ -1191,7 +1181,7 @@ private theorem filterF_fourier_zero_of_abs_ge {ξ : ℝ} (hξ : 12 ≤ |ξ|) :
         simp
       · refine Filter.Eventually.of_forall (fun u => ?_)
         fun_prop
-    -- Approach `ξ` via `seq n = ξ * (1 + 1 / (n + 1))`, which satisfies `|seq n| > 12`!
+    -- Approach `ξ` via `seq n = ξ * (1 + 1 / (n + 1))`, which satisfies `|seq n| > 12`
     let seq : ℕ → ℝ := fun n => ξ * (1 + 1 / ((n : ℝ) + 1))
     have hseq_tendsto : Tendsto seq atTop (nhds ξ) := by
       have h0 : Tendsto (fun n : ℕ => (1 : ℝ) + 1 / ((n : ℝ) + 1)) atTop (nhds (1 + 0)) :=
@@ -1403,5 +1393,4 @@ theorem filter_ibp_exp {h : ℝ} (hh : 0 < h) (ω : ℝ) :
   exact eq_sub_of_add_eq' hall
 
 end UniqueGroundState1DSpectralGap
-
 

@@ -9,12 +9,11 @@ namespace UniqueGroundState1DSpectralGap
 
 open scoped BigOperators Matrix ComplexOrder
 
-/-! ## Section 2 Operator-Level Excess-Energy Bound (TeX Eq. (3))
+/-! ## Section 2: bound for the excess energy, equation (3)
 
-Proves **100% unconditionally in pure Mathlib** (zero external inputs, no translation-invariance
-assumption on the competing ground state `σ`) that for ANY translation-invariant finite-range
-spin chain `spec`, ANY infinite-line ground state `σ : InfiniteLineState spec.d`, ANY translated
-interval `[a, a + n)` of length `n > 2 * spec.r`, and ANY Hermitian operator-norm bound `M_p ≥ 0`
+This file proves, with no translation invariance asked of the competing ground state `σ`, that for any translation-invariant finite-range
+spin chain `spec`, any infinite-line ground state `σ : InfiniteLineState spec.d`, any translated
+interval `[a, a + n)` of length `n > 2 * spec.r`, and any Hermitian operator-norm bound `M_p ≥ 0`
 for `spec.p` (`M_p I ± spec.p ≥ 0`):
 ```
   0 ≤ σ_{[a, a+n)}(H_n) - E_n ≤ 6 * (spec.r - 1) * M_p
@@ -372,16 +371,16 @@ private theorem densityEval_ringHamiltonian_ge_groundEnergy (spec : SpinChainSpe
 
 /-! ### Part 2: Operator-Level Section 2 Eq. (3) Excess-Energy Bound on Arbitrary Translated Intervals -/
 
-/-- **Section 2 Eq. (3) Operator-Level Uniform Excess-Energy Bound (100% pure Mathlib):**
-For ANY spin chain `spec`, ANY (possibly non-translation-invariant) infinite-line ground state
-`σ : InfiniteLineState spec.d`, ANY translated interval `[a, a + n)` with `2 * spec.r < n`,
-and ANY operator-norm bound `M_p ≥ 0` on `spec.p` (`M_p I ± spec.p ≥ 0`), the reduced state
+/-- **Section 2 Eq. (3) Operator-Level Uniform Excess-Energy Bound:**
+For any spin chain `spec`, any (possibly non-translation-invariant) infinite-line ground state
+`σ : InfiniteLineState spec.d`, any translated interval `[a, a + n)` with `2 * spec.r < n`,
+and any operator-norm bound `M_p ≥ 0` on `spec.p` (`M_p I ± spec.p ≥ 0`), the reduced state
 `ρ_a = stateDensityMatrix σ a n` satisfies:
 ```
   0 ≤ (densityEval ρ_a (ringHamiltonian spec n hn0 1)).re - ringGroundEnergy spec n hn1 1
     ≤ 6 * (spec.r - 1) * M_p
 ```
-proved directly via the exact Section 2 Kraus replacement `A_i = |ψ_n⟩⟨i|`! -/
+proved directly via the exact Section 2 Kraus replacement `A_i = |ψ_n⟩⟨i|`. -/
 theorem sec2_excess_energy_bound_translated (spec : SpinChainSpec)
     (σ : InfiniteLineState spec.d) (hσ : IsGroundState spec σ)
     (a : ℤ) (n : ℕ) (hn : 2 * spec.r < n)
@@ -583,7 +582,7 @@ theorem sec2_excess_energy_bound_translated (spec : SpinChainSpec)
       · rw [if_neg (fun h => huv h.2.symm), if_neg huv, mul_zero]
     · intro i _ hi; rw [if_neg (fun h => hi h.1.symm)]
     · intro h; exact absurd (Finset.mem_univ u) h
-  -- Split `meetingHam spec n` into `shiftEmbed (r-1) n (r-1) I_n + B_n` where `B_n` is the sum of `2*(r-1)` boundary terms!
+  -- Split `meetingHam spec n` into `shiftEmbed (r-1) n (r-1) I_n + B_n` where `B_n` is the sum of `2*(r-1)` boundary terms
   let n' := n - 1
   have hmHam_eq : meetingHam spec n = ∑ j : Fin (n' + spec.r),
       embedSubinterval j.val (by have := j.isLt; dsimp only [n']; omega :
@@ -667,7 +666,7 @@ theorem sec2_excess_energy_bound_translated (spec : SpinChainSpec)
     rw [hcard_int, Finset.card_univ, Fintype.card_fin] at htot
     dsimp only [n'] at htot
     omega
-  -- Sum the ground-state condition `0 ≤ (localEnergy spec σ a n (A i)).re` over all `i : ι`!
+  -- Sum the ground-state condition `0 ≤ (localEnergy spec σ a n (A i)).re` over all `i : ι`
   have hsum_gs : 0 ≤ ∑ i : ι, (localEnergy spec σ a n (A i)).re :=
     Finset.sum_nonneg (fun i _ => (hσ a n (A i)).2)
   have hsum_eval : ∑ i : ι, localEnergy spec σ a n (A i) =
@@ -686,7 +685,7 @@ theorem sec2_excess_energy_bound_translated (spec : SpinChainSpec)
       | insert x s hx ih => rw [Finset.sum_insert hx, Finset.sum_insert hx, σ.map_add, ih]
     rw [← hlin]
     rfl
-  -- Simplify `∑ i, Xe_iᴴ * (mHam * Xe_i - Xe_i * mHam)`!
+  -- Simplify `∑ i, Xe_iᴴ * (mHam * Xe_i - Xe_i * mHam)`
   let Φ (X : LocalObs spec.d ((spec.r - 1) + n + (spec.r - 1))) :
       LocalObs spec.d ((spec.r - 1) + n + (spec.r - 1)) :=
     ∑ i : ι, (Xe i)ᴴ * X * Xe i
@@ -729,7 +728,7 @@ theorem sec2_excess_energy_bound_translated (spec : SpinChainSpec)
           shiftEmbed (spec.r - 1) n (spec.r - 1) (A i) = _
       rw [shiftEmbed_mul, shiftEmbed_mul, shiftEmbed_conjTranspose]
     rw [h1, hAYA_sum, shiftEmbed_eq_embedSubinterval, embedSubinterval_smul, embedSubinterval_one]
-  -- Evaluate `σ` on `Φ mHam - mHam`!
+  -- Evaluate `σ` on `Φ mHam - mHam`
   let ρBig := stateDensityMatrix σ (a - ↑(spec.r - 1)) ((spec.r - 1) + n + (spec.r - 1))
   have hρBig_dens : IsDensityMatrix ρBig := stateDensityMatrix_isDensityMatrix σ _ _
   have hB_bound : (σ.eval (a - ↑(spec.r - 1)) ((spec.r - 1) + n + (spec.r - 1)) (Φ B_n - B_n)).re ≤
@@ -791,7 +790,7 @@ theorem sec2_excess_energy_bound_translated (spec : SpinChainSpec)
         ≤ ∑ _j ∈ bdryJ, (2 * M_p) := Finset.sum_le_sum hterm_le
       _ = 4 * ((spec.r - 1 : ℕ) : ℝ) * M_p := by
           rw [Finset.sum_const, hbdry_card, nsmul_eq_mul]; push_cast; ring
-  -- Combine everything!
+  -- Combine everything
   have hdiff_eq : Φ mHam - mHam =
       (star ψ ⬝ᵥ (I_n *ᵥ ψ)) • (1 : LocalObs spec.d ((spec.r - 1) + n + (spec.r - 1))) -
       shiftEmbed (spec.r - 1) n (spec.r - 1) I_n + (Φ B_n - B_n) := by

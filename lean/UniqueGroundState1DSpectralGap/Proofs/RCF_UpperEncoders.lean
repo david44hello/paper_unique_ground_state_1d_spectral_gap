@@ -1,8 +1,8 @@
 -- Copyright (C) Dave Goel 2026--now. Licensed under the Apache License 2.0; see LICENSE.
 module
 
-public import UniqueGroundState1DSpectralGap.Proofs.RCF_Core
 public import UniqueGroundState1DSpectralGap.Proofs.Eq14_Compactness
+public import UniqueGroundState1DSpectralGap.Proofs.RCF_Core
 
 @[expose] public section
 
@@ -11,16 +11,17 @@ namespace UniqueGroundState1DSpectralGap
 open scoped BigOperators Matrix ComplexOrder
 open Filter Topology
 
-/-! ## Unconditional Pure-Mathlib Computable Upper & Upper-Threshold RCF Encoders
+/-! ## The computable encoders of the upper tests
 
-Defines concrete, primitive-recursive (`Primrec`, hence `Computable`) RCF encoders
-`encodeUpperCode` and `encodeThresholdUpperCode` deciding **INFEASIBILITY** of
-`(IsDensityMatrix α ∧ SatisfiesEq14 d r m hr hrm pHat α u)` over `pHat ∈ boxes`, returning
-`cFalse` / `none` whenever `m ≤ r ∨ u ≤ 0 ∨ d < 2 ∨ r = 0`.
-Proves **100% unconditionally in pure Mathlib (zero external inputs)**:
-- `primrec_encodeUpperCode` & `primrec_encodeThresholdUpperCode`
-- `canonical_upper_sound` & `canonical_upper_complete`
-- `canonical_threshold_upper_sound` & `canonical_threshold_upper_complete`. -/
+This file defines two primitive recursive encoders of formulas, `encodeUpperCode` and `encodeThresholdUpperCode`.
+The formula says that no `pHat ∈ boxes` and `α` satisfy
+`(pHat.IsHermitian ∧ IsDensityMatrix α ∧ SatisfiesEq14 d r m hr hrm pHat α u)`
+(returning `cFalse` / `none` when `m ≤ r ∨ u ≤ 0 ∨ d < 2 ∨ r = 0`; the Boolean decision
+is performed separately by `RCFDecider.decide` in `buildUniformAlgorithms`).
+This file proves (given a correct `rcf : RCFDecider` and a valid
+name, with completeness also needing a unique ground state and `bulkGap spec ω < u`):
+- `primrec_encodeUpperCode` & `primrec_encodeThresholdUpperCode` (code computability)
+- `canonical_upper_sound`/`complete` & `canonical_threshold_upper_sound`/`complete`. -/
 
 /-! ### Part 1: Rational positivity check & base-`d` subinterval arithmetic -/
 
@@ -428,7 +429,7 @@ theorem codeRCFFormula_canonicalEncodeThresholdUpper (d r : ℕ) (boxes : Finite
   · rfl
 
 /-- Exact Tarski semantics of `canonicalEncodeUpper`: holds iff `2 ≤ d ∧ 1 ≤ r ∧ r < m ∧ 0 < u`
-and NO Hermitian `pHat ∈ boxes` and density matrix `α` satisfy Eq. (14) at `u`. -/
+and no Hermitian `pHat ∈ boxes` and density matrix `α` satisfy Eq. (14) at `u`. -/
 theorem canonicalEncodeUpper_holds_iff (d r : ℕ) (boxes : FiniteBoxTable d r) (u : ℚ) (m : ℕ) :
     (canonicalEncodeUpper d r boxes u m).Holds (fun _ => 0) ↔
       ∃ (hd : 2 ≤ d) (hr : 1 ≤ r) (hrm : r < m) (_hu : 0 < u),
@@ -653,7 +654,7 @@ theorem canonicalEncodeUpper_holds_iff (d r : ℕ) (boxes : FiniteBoxTable d r) 
           refine Finset.sum_congr rfl (fun a _ => ?_)
           rw [Matrix.mul_apply, ← Equiv.sum_comp finFunctionFinEquiv.symm]
           refine Finset.sum_congr rfl (fun b _ => by rw [evalCx_cxMul, ha3 a b, hM b a])
-        -- Match `xeAt` to `shiftEmbed m (2*m+1) m X`, `hjAt` to `meetingHamOnI`, `commAt` to `commOnI`!
+        -- Match `xeAt` to `shiftEmbed m (2*m+1) m X`, `hjAt` to `meetingHamOnI`, `commAt` to `commOnI`
         let dep3 := 2 * (Nr * Nr) + 2 * (NI * NI) + 2 * (NJ * NJ)
         let offX := 2 * (Nr * Nr) + 2 * (NI * NI)
         let xeAt (a b : ℕ) : CxCode := cEmbedEntry d m (2 * m + 1) (fun i j => cxVarAt dep3 offX (i * NJ + j)) a b
@@ -922,7 +923,7 @@ theorem canonicalEncodeUpper_holds_iff (d r : ℕ) (boxes : FiniteBoxTable d r) 
     rintro ⟨hd, hr, hrm, hu, _⟩
     exact hguard ⟨hd, hr, hrm, hu⟩
 
-/-! ### Part 4: Four Unconditional Pure-Mathlib Upper & Upper-Threshold Theorems (ZERO external inputs!) -/
+/-! ### Part 4: Four Semantic Upper & Upper-Threshold Deductions (given `rcf : RCFDecider`, zero physics inputs) -/
 
 /-- Helper: any sequence `pSeq m ∈ name.box m` converges to `spec.p` when `NamesInteraction spec name`. -/
 theorem box_seq_tendsto_spec_p (spec : SpinChainSpec) (name : EntryName spec.d spec.r)
@@ -964,7 +965,7 @@ theorem box_seq_tendsto_spec_p (spec : SpinChainSpec) (name : EntryName spec.d s
   rw [dist_eq_norm]
   linarith
 
-/-- **Unconditional `upper_sound`** (pure Mathlib, ZERO external inputs). -/
+/-- **Semantic `upper_sound`** (given `rcf : RCFDecider`, zero physics inputs). -/
 theorem canonical_upper_sound (rcf : RCFDecider)
     (spec : SpinChainSpec) (name : EntryName spec.d spec.r) (hname : NamesInteraction spec name)
     (ω : InfiniteLineState spec.d) (hω : IsGroundState spec ω)
@@ -980,7 +981,7 @@ theorem canonical_upper_sound (rcf : RCFDecider)
     hname m, spec.hp_herm, stateDensityMatrix_isDensityMatrix ω _ _,
     line_state_satisfies_eq14 spec ω hω (u : ℝ) hge m (le_of_lt hrm)⟩
 
-/-- **Unconditional `upper_complete`** (pure Mathlib, ZERO external inputs). -/
+/-- **Semantic `upper_complete`** (given `rcf : RCFDecider`, a valid name, a unique ground state, and `bulkGap spec ω < u`). -/
 theorem canonical_upper_complete (rcf : RCFDecider)
     (spec : SpinChainSpec) (name : EntryName spec.d spec.r) (hname : NamesInteraction spec name)
     (ω : InfiniteLineState spec.d) (hω : IsGroundState spec ω) (huniq : HasUniqueGroundState spec)
@@ -1042,7 +1043,7 @@ theorem canonical_upper_complete (rcf : RCFDecider)
   rw [heq] at hgap_ge
   linarith
 
-/-- **Unconditional `threshold_upper_sound`** (pure Mathlib, ZERO external inputs). -/
+/-- **Semantic `threshold_upper_sound`** (given `rcf : RCFDecider`, zero physics inputs). -/
 theorem canonical_threshold_upper_sound (rcf : RCFDecider)
     (spec : SpinChainSpec) (name : EntryName spec.d spec.r) (hname : NamesInteraction spec name)
     (u : ℚ) (s m₁ : ℕ)
@@ -1071,7 +1072,7 @@ theorem canonical_threshold_upper_sound (rcf : RCFDecider)
   · rw [if_neg hguard] at hacc
     simp at hacc
 
-/-- **Unconditional `threshold_upper_complete`** (pure Mathlib, ZERO external inputs). -/
+/-- **Semantic `threshold_upper_complete`** (given `rcf : RCFDecider`, a valid name, a unique ground state, and `bulkGap spec ω < u`). -/
 theorem canonical_threshold_upper_complete (rcf : RCFDecider)
     (spec : SpinChainSpec) (name : EntryName spec.d spec.r) (hname : NamesInteraction spec name)
     (ω : InfiniteLineState spec.d) (hω : IsGroundState spec ω) (huniq : HasUniqueGroundState spec)
@@ -1265,7 +1266,7 @@ theorem primrec_cInBoxTable {α : Type*} [Primcodable α]
 
 /-- Helper `Primrec` lemmas for the named subcomponents of `encodeUpperCode`,
 working on a single packed `meta : ℕ = Nat.pair (Nat.pair d r) (Nat.pair uCode m)` so
-`Primcodable` instance resolution stays shallow and instant! -/
+`Primcodable` instance resolution stays shallow and instant. -/
 private def uD (k : ℕ) : ℕ := (Nat.unpair (Nat.unpair k).1).1
 private def uR (k : ℕ) : ℕ := (Nat.unpair (Nat.unpair k).1).2
 private def uCode (k : ℕ) : ℕ := (Nat.unpair (Nat.unpair k).2).1
@@ -1477,11 +1478,11 @@ private theorem encodeUpperPacked_packUpperInp (x : ((((ℕ × ℕ) × List ℕ)
   simp only [huD, huR, huC, huM]
   rfl
 
-/-- **Genuine Turing computability (`Primrec`, hence `Computable`) of `encodeUpperCode`!** -/
+/-- **Computability (`Primrec`, hence `Computable`) of `encodeUpperCode`.** -/
 theorem primrec_encodeUpperCode : Primrec encodeUpperCode :=
   (primrec_encodeUpperPacked.comp primrec_packUpperInp).of_eq encodeUpperPacked_packUpperInp
 
-/-- **Genuine Turing computability (`Primrec`, hence `Computable`) of `encodeThresholdUpperCode`!** -/
+/-- **Computability (`Primrec`, hence `Computable`) of `encodeThresholdUpperCode`.** -/
 theorem primrec_encodeThresholdUpperCode : Primrec encodeThresholdUpperCode := by
   let Inp := ((((ℕ × ℕ) × List ℕ) × ℕ) × ℕ)
   have hd : Primrec (fun x : Inp => x.1.1.1.1) := (Primrec.fst.comp (Primrec.fst.comp (Primrec.fst.comp Primrec.fst))).of_eq (fun _ => rfl)

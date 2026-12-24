@@ -1,7 +1,7 @@
 -- Copyright (C) Dave Goel 2026--now. Licensed under the Apache License 2.0; see LICENSE.
 module
 
-public import UniqueGroundState1DSpectralGap.Defs.CitedInputs
+public import UniqueGroundState1DSpectralGap.Defs.Windows
 public import Mathlib.Analysis.SpecificLimits.Basic
 public import Mathlib.Order.LiminfLimsup
 
@@ -12,17 +12,9 @@ namespace UniqueGroundState1DSpectralGap
 open scoped BigOperators
 open Filter Topology
 
-/-! ## Section 6: Uniform dovetailed semidecision, gap computation, and promise decision
-
-Proves from the SINGLE computable finite-query suite `alg := buildUniformAlgorithms enc rcf`:
-1. `posRatEnum` is strictly positive and surjective onto `{ q : ℚ | 0 < q }`.
-2. `lowerAcceptedBy` and `upperAcceptedBy` are monotone in stage `t` and exact for `∃ s, ...`.
-3. `runningLower` is monotone nondecreasing in `t`, bounded above by `bulkGap spec ω`,
-   converges to `bulkGap spec ω` under uniqueness (including `γ = 0`), and stays `0` under
-   non-uniqueness.
-4. `computeGapStep` halts for every `δ > 0` under uniqueness (including `γ = 0`) and every
-   halting output satisfies `|(q : ℝ) - bulkGap spec ω| < δ`.
-5. `promiseDecideStep` halts under uniqueness + promise `γ = 0 ∨ γ ≥ h` and decides the case. -/
+/-! This file proves semidecidability and running lower bounds in `thm_1_1_semidecidable_of`.
+It proves uniform gap computation in `thm_1_1_gap_computable_of`.
+The equivalence for certificates is a hypothesis here. It is proved in `Threshold/Theorem11.lean`, see `certificate_iff_of_cited`. -/
 
 /-- Every value of `posRatEnum` is strictly positive. -/
 theorem posRatEnum_pos (i : ℕ) : 0 < posRatEnum i := by
@@ -219,9 +211,9 @@ theorem bulkGap_nonneg_of_groundState (spec : SpinChainSpec) (ω : InfiniteLineS
     exact div_nonneg (hω a m X).2 (le_of_lt hvar)
   · rw [Set.not_nonempty_iff_eq_empty.mp hne, Real.sInf_empty]
 
-/-- Proof of **Theorem 1.1 (Semidecidability & running lower bound)** given `thm_1_1_certificate_iff`. -/
+/-- Proof of **Theorem 1.1 (Semidecidability & running lower bound)**, from the equivalence for certificates. -/
 theorem thm_1_1_semidecidable_of
-    (hCertIff : ∀ (spec : SpinChainSpec) (_bg : ChainBackgroundInputs spec) (h : ℚ),
+    {Bg : SpinChainSpec → Sort*} (hCertIff : ∀ (spec : SpinChainSpec) (_bg : Bg spec) (h : ℚ),
       0 < h →
       (HasFiniteCertificate spec h ↔
         ∃ ω : InfiniteLineState spec.d,
@@ -229,7 +221,7 @@ theorem thm_1_1_semidecidable_of
     (enc : RCFEncoders) (rcf : RCFDecider)
     (real : UniformRCFRealization enc rcf) :
     let alg := buildUniformAlgorithms enc rcf
-    ∀ (spec : SpinChainSpec) (_bg : ChainBackgroundInputs spec)
+    ∀ (spec : SpinChainSpec) (_bg : Bg spec)
       (name : EntryName spec.d spec.r),
       NamesInteraction spec name →
       (((∃ t : ℕ, alg.existsCertStep spec.d spec.r name t = true) ↔
@@ -342,9 +334,9 @@ theorem thm_1_1_semidecidable_of
       obtain ⟨_, _, huniq, _⟩ := (hacc_iff (posRatEnum i) (posRatEnum_pos i)).mp ⟨t, hacc⟩
       exact hnotuniq huniq
 
-/-- Proof of **Theorem 1.1 (Uniform gap computability)** given `thm_1_1_certificate_iff`. -/
+/-- Proof of **Theorem 1.1 (Uniform gap computability)**, from the equivalence for certificates. -/
 theorem thm_1_1_gap_computable_of
-    (hCertIff : ∀ (spec : SpinChainSpec) (_bg : ChainBackgroundInputs spec) (h : ℚ),
+    {Bg : SpinChainSpec → Sort*} (hCertIff : ∀ (spec : SpinChainSpec) (_bg : Bg spec) (h : ℚ),
       0 < h →
       (HasFiniteCertificate spec h ↔
         ∃ ω : InfiniteLineState spec.d,
@@ -352,7 +344,7 @@ theorem thm_1_1_gap_computable_of
     (enc : RCFEncoders) (rcf : RCFDecider)
     (real : UniformRCFRealization enc rcf) :
     let alg := buildUniformAlgorithms enc rcf
-    ∀ (spec : SpinChainSpec) (_bg : ChainBackgroundInputs spec)
+    ∀ (spec : SpinChainSpec) (_bg : Bg spec)
       (name : EntryName spec.d spec.r),
       NamesInteraction spec name →
       ∀ (ω : InfiniteLineState spec.d),
@@ -425,7 +417,7 @@ theorem thm_1_1_gap_computable_of
     rw [hu_eq]
     dsimp only
     simp [hdiff_lt]
-  · -- Soundness at EVERY halting stage
+  · -- Soundness at every halting stage
     intro t q hq
     unfold UniformAlgorithms.computeGapStep at hq
     cases hup : alg.runningUpper spec.d spec.r name t with
@@ -445,66 +437,5 @@ theorem thm_1_1_gap_computable_of
         rw [hqr, abs_lt]
         constructor <;> linarith
       · simp only [hdiff, ↓reduceIte] at hq; exact absurd hq (by simp)
-
-/-- Proof of **Section 6 (Promised zero-vs-gapped decision under uniqueness)**. -/
-theorem sec_6_promise_decision_of
-    (hCertIff : ∀ (spec : SpinChainSpec) (_bg : ChainBackgroundInputs spec) (h : ℚ),
-      0 < h →
-      (HasFiniteCertificate spec h ↔
-        ∃ ω : InfiniteLineState spec.d,
-          IsGroundState spec ω ∧ HasUniqueGroundState spec ∧ (h : ℝ) < bulkGap spec ω))
-    (enc : RCFEncoders) (rcf : RCFDecider)
-    (real : UniformRCFRealization enc rcf) :
-    let alg := buildUniformAlgorithms enc rcf
-    ∀ (spec : SpinChainSpec) (_bg : ChainBackgroundInputs spec)
-      (name : EntryName spec.d spec.r),
-      NamesInteraction spec name →
-      ∀ (ω : InfiniteLineState spec.d),
-        IsGroundState spec ω → HasUniqueGroundState spec →
-        ∀ (h : ℚ), 0 < h →
-          (bulkGap spec ω = 0 ∨ (h : ℝ) ≤ bulkGap spec ω) →
-          (∃ t : ℕ, ∃ b : Bool, alg.promiseDecideStep spec.d spec.r name h t = some b) ∧
-          (∀ t : ℕ, ∀ b : Bool, alg.promiseDecideStep spec.d spec.r name h t = some b →
-            (b = false ↔ bulkGap spec ω = 0) ∧ (b = true ↔ (h : ℝ) ≤ bulkGap spec ω)) := by
-  intro alg spec bg name hname ω hω huniq h hh hprom
-  have hcomp := thm_1_1_gap_computable_of hCertIff enc rcf real spec bg name hname ω hω huniq
-    (h / 2) (half_pos hh)
-  have hhr : (0 : ℝ) < (h : ℝ) := Rat.cast_pos.mpr hh
-  constructor
-  · obtain ⟨t, q, hq⟩ := hcomp.1
-    refine ⟨t, decide (h / 2 ≤ q), ?_⟩
-    unfold UniformAlgorithms.promiseDecideStep
-    rw [hq]
-  · intro t b hb
-    unfold UniformAlgorithms.promiseDecideStep at hb
-    cases hstep : alg.computeGapStep spec.d spec.r name (h / 2) t with
-    | none => rw [hstep] at hb; exact absurd hb (by simp)
-    | some q =>
-      rw [hstep] at hb
-      have hb_eq : decide (h / 2 ≤ q) = b := Option.some.inj hb
-      have hdist : |(q : ℝ) - bulkGap spec ω| < ((h / 2 : ℚ) : ℝ) := hcomp.2 t q hstep
-      have hdist' : |(q : ℝ) - bulkGap spec ω| < (h : ℝ) / 2 := by
-        simpa [Rat.cast_div, Rat.cast_ofNat] using hdist
-      have habs := abs_lt.mp hdist'
-      rcases hprom with hzero | hge
-      · rw [hzero] at habs ⊢
-        have hq_lt : ¬ (h / 2 ≤ q) := by
-          intro hle
-          have hler : (h : ℝ) / 2 ≤ (q : ℝ) := by
-            have : ((h / 2 : ℚ) : ℝ) ≤ (q : ℝ) := by exact_mod_cast hle
-            simpa [Rat.cast_div, Rat.cast_ofNat] using this
-          linarith
-        have hbf : b = false := by rw [← hb_eq]; exact decide_eq_false hq_lt
-        rw [hbf]
-        exact ⟨⟨fun _ => rfl, fun _ => rfl⟩, ⟨fun h => absurd h (by decide), fun hle => by linarith⟩⟩
-      · have hq_ge : h / 2 ≤ q := by
-          have hqr : ((h / 2 : ℚ) : ℝ) ≤ (q : ℝ) := by
-            have : (h : ℝ) / 2 < (q : ℝ) := by linarith
-            have : ((h / 2 : ℚ) : ℝ) < (q : ℝ) := by simpa [Rat.cast_div, Rat.cast_ofNat] using this
-            exact le_of_lt this
-          exact_mod_cast hqr
-        have hbt : b = true := by rw [← hb_eq]; exact decide_eq_true hq_ge
-        rw [hbt]
-        exact ⟨⟨fun h => absurd h (by decide), fun h0 => by linarith⟩, ⟨fun _ => hge, fun _ => rfl⟩⟩
 
 end UniqueGroundState1DSpectralGap

@@ -1,7 +1,7 @@
 -- Copyright (C) Dave Goel 2026--now. Licensed under the Apache License 2.0; see LICENSE.
 module
 
-public import UniqueGroundState1DSpectralGap.Defs.CitedInputs
+public import UniqueGroundState1DSpectralGap.Defs.Windows
 public import Mathlib.Analysis.Calculus.Deriv.MeanValue
 public import Mathlib.Topology.Algebra.InfiniteSum.Order
 public import Mathlib.Topology.Algebra.InfiniteSum.Real
@@ -16,14 +16,15 @@ open Filter Topology
 /-! ## Section 4: Effective dimension-independent perturbation bound (Theorem 4.1)
 
 This module proves:
-1. Exact constant relations `flowConstC M h = 10^7 * flowConstB M h`, `4000 * ε * B < 1`,
+1.
+Exact constant relations `flowConstC M h = 10^7 * flowConstB M h`, `4000 * ε * flowConstB M h < 1`
+   (under `0 ≤ M`, `0 ≤ ε`, `0 < h`, and `ε * flowConstC M h < 1`, see `transport_prop_small`),
    the filter normalization lower bound `2 * (5/6)^12 > 1/5`, and the defect-telescoping
    series bound `2 + 6 * ∑' r, (2*(r+1)+1)/(r+1)^3 ≤ 38 ≤ 10^7`.
-2. Mean-value integration of the spectral-flow differential bound on any interval `[0, s]`
-   where `P.gap` remains strictly above `h`.
-3. The closed-set `sInf` continuity exit argument on `[0, 1]`, yielding
-   `thm_4_1_effective_perturbation_stability_proof`.
--/
+2.
+The closed-set `sInf` continuity exit argument on `[0, 1]`, closing the conditional
+   `thm_4_1_of_flow_ode` (taking `SpectralFlowODEHypothesis P h`; `Sec4_Relative` supplies the
+   full `thm_4_1_effective_perturbation_stability_proof`). -/
 
 theorem flowConstC_eq_mul_flowConstB (M h : ℝ) :
     flowConstC M h = (10 : ℝ) ^ 7 * flowConstB M h := by
@@ -40,10 +41,6 @@ theorem flowConstC_pos {M h : ℝ} (hM : 0 ≤ M) (hh : 0 < h) : 0 < flowConstC 
   rw [flowConstC_eq_mul_flowConstB]
   have hB := flowConstB_pos hM hh
   positivity
-
-/-- Filter normalization lower bound from Section 4: `2 * (5 / 6) ^ 12 > 1 / 5`. -/
-theorem filter_integral_lower_bound : (1 / 5 : ℝ) < 2 * (5 / 6 : ℝ) ^ 12 := by
-  norm_num
 
 /-- Transport propagation smallness from Section 4: `ε * C(M, h) < 1 → 4000 * ε * B(M, h) < 1`. -/
 theorem transport_prop_small {M ε h : ℝ} (hM : 0 ≤ M) (hε : 0 ≤ ε) (hh : 0 < h)
@@ -110,7 +107,7 @@ theorem defect_series_tsum_le :
     (∑' r : ℕ, (2 * ((r : ℝ) + 1) + 1) / ((r : ℝ) + 1) ^ 3) ≤ 6 :=
   Real.tsum_le_of_sum_range_le (fun r => by positivity) defect_series_partial_sum_le
 
-/-- Exact Section 4 relative-bound constant inequality:
+/-- Exact Section 4 relative-bound constant inequality (for `0 ≤ M`, `0 ≤ ε`, `0 < h`):
 `ε * B(M, h) * (2 + 6 * ∑' r, (2(r+1)+1)/(r+1)^3) ≤ ε * C(M, h)`. -/
 theorem defect_relative_const_le {M ε h : ℝ} (hM : 0 ≤ M) (hε : 0 ≤ ε) (hh : 0 < h) :
     ε * flowConstB M h *
@@ -148,8 +145,8 @@ theorem lower_bound_of_deriv_ge {φ : ℝ → ℝ} {s g L : ℝ} (hs : 0 ≤ s)
     nlinarith
 
 /-- Internal helper interface capturing the finite-dimensional spectral-flow differential
-bound on `P : ProductFrameRing` (proved unconditionally from first principles in
-`Sec4_SpectralFlow.lean` via Weyl clock-and-shift twirling, Gronwall propagation,
+bound on `P : ProductFrameRing` (discharged in `Proofs/Sec4_Relative.lean` given
+`P.SatisfiesBounds` and `0 < h` via Weyl clock-and-shift twirling, Gronwall propagation,
 `(sin u / u)^12` Fourier filtering, Dyson transport ODE, and Riesz projection constancy). -/
 structure SpectralFlowODEHypothesis (P : ProductFrameRing) (h : ℝ) where
   he_cont : ContinuousOn P.gap (Set.Icc 0 1)
@@ -168,8 +165,6 @@ structure SpectralFlowODEHypothesis (P : ProductFrameRing) (h : ℝ) where
               (P.ε * flowConstB P.M h *
                 (2 + 6 * ∑' r : ℕ, (2 * ((r : ℝ) + 1) + 1) / ((r : ℝ) + 1) ^ 3)) ≤ dφ
 
-/-- On any interval `[0, s] ⊆ [0, 1]` where `P.gap` stays strictly above `h`, the
-spectral-flow differential bound integrates to `g (1 - s ε C / k) ≤ P.gap s`. -/
 theorem gap_lower_on_stay_interval (P : ProductFrameRing)
     (h : ℝ) (hh : 0 < h)
     (ode : SpectralFlowODEHypothesis P h)

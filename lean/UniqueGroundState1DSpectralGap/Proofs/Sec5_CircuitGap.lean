@@ -1,7 +1,7 @@
 -- Copyright (C) Dave Goel 2026--now. Licensed under the Apache License 2.0; see LICENSE.
 module
 
-public import UniqueGroundState1DSpectralGap.Defs.CitedInputs
+public import UniqueGroundState1DSpectralGap.Defs.Windows
 public import Mathlib.Analysis.Matrix.Spectrum
 
 @[expose] public section
@@ -10,12 +10,12 @@ namespace UniqueGroundState1DSpectralGap
 
 open scoped BigOperators Matrix ComplexOrder
 
-/-! ## Section 5: Unconditional finite periodic circuit transfer & doubling (`thm_5_0`)
+/-! ## Section 5: periodic circuits and doubling do not change the first spacing
 
-Unconditional finite-dimensional proof of `thm_5_0_circuit_ring_unitary_conjugacy` and
-`thm_5_0_circuit_ring_gap_proof`: causal-cone locality of `PeriodicCircuit`, unitary
-conjugation to the doubled ring Hamiltonian up to scalar shift, and exact preservation of
-the first spectral spacing under doubling. -/
+Proof of `thm_5_0_circuit_ring_unitary_conjugacy` and
+`thm_5_0_circuit_ring_gap_proof` on rings of `L ≥ 3` blocks: causal-cone locality of
+`PeriodicCircuit`, unitary conjugation to the doubled ring Hamiltonian up to scalar shift,
+and exact preservation of the first spectral spacing under doubling. -/
 
 private theorem nat_mod_add_cancel {n k a c : ℕ} (hn : 0 < n)
     (h : (k + a) % n = (k + c) % n) : a % n = c % n := by
@@ -944,8 +944,8 @@ private def SupportedInInterval {d W : ℕ} (lo hi : ℕ) (op : LocalObs d W) : 
 
 /-- Exact causal-cone theorem for a single periodic layer: conjugating an operator supported in
 `[lo, hi)` (inside `[0, 2b)` with margin `m = layer.maxGateLen ≤ lo` and `hi + m ≤ 2b`) on
-ANY ring of size `n` (`3 * b ≤ n`, `b ∣ n`) at block offset `y * b` agrees identically with
-embedding `localLayerUnitary b layer * op * (localLayerUnitary b layer)ᴴ` at `y * b`! -/
+any ring of size `n` (`3 * b ≤ n`, `b ∣ n`) at block offset `y * b` agrees identically with
+embedding `localLayerUnitary b layer * op * (localLayerUnitary b layer)ᴴ` at `y * b`. -/
 private theorem layer_causal_cone_eq {dDbl period b n : ℕ}
     (hn : 0 < n) (hP : 1 ≤ period) (hb_pos : 1 ≤ b)
     (hpb : period ∣ b) (hbn : b ∣ n) (h3b : 3 * b ≤ n)
@@ -987,7 +987,7 @@ private theorem layer_causal_cone_eq {dDbl period b n : ℕ}
     List.Pairwise.imp (fun h => embedOnRing_comm_of_disjoint hn _ _ _ _ h) hall_disj
   -- For any `q < kn`, its relative block-period offset from `y * kb` modulo `kn`:
   let relQ : ℕ → ℕ := fun q => (q + kn - (y * kb) % kn) % kn
-  -- Predicate `inWindow`: the gate `(g, q)` fits completely inside `[y*b, y*b + 2*b)`.
+  -- Predicate `inWin`: the gate `(g, q)` fits completely inside `[y*b, y*b + 2*b)`.
   let inWin : AlgebraicPeriodicGate dDbl period × ℕ → Bool := fun gq =>
     decide (relQ gq.2 * period + gq.1.start + gq.1.len ≤ 2 * b)
   -- Partition `Uring = Uin * Uout`:
@@ -1112,7 +1112,7 @@ private theorem layer_causal_cone_eq {dDbl period b n : ℕ}
             embedOnRing hn ⟨(y * b + lo) % n, Nat.mod_lt _ hn⟩ core *
             ((allGates.filter inWin).map ringGateMat).prodᴴ := by
           rw [hout_unit, Matrix.mul_one]
-  -- Step 2: Identify `((allGates.filter inWin).map ringGateMat).prod` with `embedOnRing (y*b) Uloc`!
+  -- Step 2: Identify `((allGates.filter inWin).map ringGateMat).prod` with `embedOnRing (y*b) Uloc`
   have hUin_eq :
       ((allGates.filter inWin).map ringGateMat).prod =
       embedOnRing hn ⟨(y * b) % n, Nat.mod_lt _ hn⟩ Uloc := by
@@ -1135,9 +1135,9 @@ private theorem layer_causal_cone_eq {dDbl period b n : ℕ}
     change ((allGates.filter inWin).map ringGateMat).prod =
       embedOnRing hn ⟨(y * b) % n, Nat.mod_lt _ hn⟩ (locGates.map locGateMat).prod
     rw [hembed_prod, List.map_map]
-    -- Map `(g, q) ↦ (g, relQ q)` is a bijection from `allGates.filter inWin` to `locGates`!
+    -- Map `(g, q) ↦ (g, relQ q)` is a bijection from `allGates.filter inWin` to `locGates`
     have hperm : ((allGates.filter inWin).map (fun gq => (gq.1, relQ gq.2))).Perm locGates := by
-      -- Both lists are `flatMap` over `layer.gates`; prove permutation gate by gate!
+      -- Both lists are `flatMap` over `layer.gates`; prove permutation gate by gate
       have hfilter_flatMap :
           ∀ (f : AlgebraicPeriodicGate dDbl period → List (AlgebraicPeriodicGate dDbl period × ℕ))
             (p : AlgebraicPeriodicGate dDbl period × ℕ → Bool)
@@ -1155,13 +1155,13 @@ private theorem layer_causal_cone_eq {dDbl period b n : ℕ}
         hfilter_flatMap (fun g => (List.range (2 * b / period)).map (fun q' => (g, q')))
           (fun gq => decide (gq.2 * period + gq.1.start + gq.1.len ≤ 2 * b)) layer.gates,
         List.map_flatMap]
-      -- Actually prove per-gate permutation by induction on `layer.gates`:
+      -- The permutation for each gate, by induction on `layer.gates`:
       have hgate_perm : ∀ g : AlgebraicPeriodicGate dDbl period,
           ((((List.range kn).map (fun q => (g, q))).filter inWin).map (fun gq => (gq.1, relQ gq.2))).Perm
             (((List.range (2 * b / period)).map (fun q' => (g, q'))).filter
               (fun gq => decide (gq.2 * period + gq.1.start + gq.1.len ≤ 2 * b))) := by
         intro g
-        -- Use `List.perm_ext_iff_of_nodup`!
+        -- Use `List.perm_ext_iff_of_nodup`
         have hnd1 : ((((List.range kn).map (fun q => (g, q))).filter inWin).map
             (fun gq => (gq.1, relQ gq.2))).Nodup := by
           rw [List.nodup_map_iff_inj_on]
@@ -1232,7 +1232,7 @@ private theorem layer_causal_cone_eq {dDbl period b n : ℕ}
       | cons g tl ih =>
         simp only [List.flatMap_cons]
         exact (hgate_perm g).append ih
-    -- Show `ringGateMat gq = embedOnRing (y*b) (locGateMat (gq.1, relQ gq.2))` on `allGates.filter inWin`!
+    -- Show `ringGateMat gq = embedOnRing (y*b) (locGateMat (gq.1, relQ gq.2))` on `allGates.filter inWin`
     have hmat_eq : ∀ gq ∈ allGates.filter inWin,
         ringGateMat gq =
           embedOnRing hn ⟨(y * b) % n, Nat.mod_lt _ hn⟩ (locGateMat (gq.1, relQ gq.2)) := by
@@ -1253,7 +1253,7 @@ private theorem layer_causal_cone_eq {dDbl period b n : ℕ}
       rw [List.map_map]
       exact List.map_congr_left hmat_eq
     rw [hmap_eq]
-    -- All embedded local gates pairwise commute because their images under `ringGateMat` do!
+    -- All embedded local gates pairwise commute because their images under `ringGateMat` do
     have hcomm_mapped : ∀ a ∈ (allGates.filter inWin).map (fun gq => (gq.1, relQ gq.2)),
         ∀ b' ∈ (allGates.filter inWin).map (fun gq => (gq.1, relQ gq.2)),
           embedOnRing hn ⟨(y * b) % n, Nat.mod_lt _ hn⟩ (locGateMat a) *
@@ -1282,7 +1282,7 @@ private theorem layer_causal_cone_eq {dDbl period b n : ℕ}
       exact hsymm _ hpair_f x₁ hx₁ x₂ hx₂
     exact list_prod_perm_comm (fun gq => embedOnRing hn ⟨(y * b) % n, Nat.mod_lt _ hn⟩ (locGateMat gq))
       hperm hcomm_mapped
-  -- Combine Step 1 and Step 2!
+  -- Combine Step 1 and Step 2
   have hmain_eq :
       Uring * embedOnRing hn ⟨(y * b) % n, Nat.mod_lt _ hn⟩ (embedSubinterval lo hle_op core) * Uringᴴ =
       embedOnRing hn ⟨(y * b) % n, Nat.mod_lt _ hn⟩
@@ -1294,16 +1294,16 @@ private theorem layer_causal_cone_eq {dDbl period b n : ℕ}
   have hsupp_out :
       SupportedInInterval (lo - layer.maxGateLen) (hi + layer.maxGateLen)
         (Uloc * embedSubinterval lo hle_op core * Ulocᴴ) := by
-    -- Reuse the SAME partition argument inside `Fin (2 * b)`! Every local gate outside
+    -- Reuse the same partition argument inside `Fin (2 * b)`. Every local gate outside
     -- `[lo - m, hi + m)` is disjoint from `[lo, hi)` and cancels, while every gate meeting `[lo, hi)`
-    -- lies inside `[lo - m, hi + m)`!
+    -- lies inside `[lo - m, hi + m)`
     let lo' := lo - layer.maxGateLen
     let hi' := hi + layer.maxGateLen
     have hlo'_le : lo' ≤ lo := Nat.sub_le lo _
     have hhi'_le : hi' ≤ 2 * b := hhi_margin
     have hle' : lo' + (hi' - lo') ≤ 2 * b := by omega
-    -- Wait: simply check directly that `Uloc * op * Ulocᴴ` has the `embedSubinterval lo' hle'` form
-    -- by splitting `locGates` into those inside `[lo', hi')` vs those outside `[lo', hi')`!
+    -- We check directly that `Uloc * op * Ulocᴴ` has the `embedSubinterval lo' hle'` form
+    -- by splitting `locGates` into those inside `[lo', hi')` vs those outside `[lo', hi')`
     let locGates := (layer.gates.flatMap (fun g =>
       (List.range (2 * b / period)).map (fun q' => (g, q')))).filter
         (fun gq => decide (gq.2 * period + gq.1.start + gq.1.len ≤ 2 * b))
@@ -1313,7 +1313,7 @@ private theorem layer_causal_cone_eq {dDbl period b n : ℕ}
       else 1
     let inSub : AlgebraicPeriodicGate dDbl period × ℕ → Bool := fun gq =>
       decide (lo' ≤ gq.2 * period + gq.1.start ∧ gq.2 * period + gq.1.start + gq.1.len ≤ hi')
-    -- Note that on `Fin (2 * b)` (`2 * b > 0`), `embedSubinterval offset h A = embedOnRing h2b_pos ⟨offset, _⟩ A`!
+    -- Note that on `Fin (2 * b)` (`2 * b > 0`), `embedSubinterval offset h A = embedOnRing h2b_pos ⟨offset, _⟩ A`
     have h2b_pos : 0 < 2 * b := by omega
     have hsub_eq_ring : ∀ {len : ℕ} (off : ℕ) (hoff : off + len ≤ 2 * b) (A : LocalObs dDbl len),
         embedSubinterval off hoff A = embedOnRing h2b_pos ⟨off % (2 * b), Nat.mod_lt _ h2b_pos⟩ A := by
@@ -1333,7 +1333,7 @@ private theorem layer_causal_cone_eq {dDbl period b n : ℕ}
         rw [harg σ, harg τ]
       rw [hid] at h0; simpa using h0
     have hloc_pair : locGates.Pairwise (fun a b' => locGateMat a * locGateMat b' = locGateMat b' * locGateMat a) := by
-      -- Pull back from `layer_gates_disjoint_on_ring` on `n = 2 * b` (since `period ∣ 2 * b`)!
+      -- Pull back from `layer_gates_disjoint_on_ring` on `n = 2 * b` (since `period ∣ 2 * b`)
       have hdvd2b : period ∣ 2 * b := dvd_mul_of_dvd_right hpb 2
       have hdisj2b := (layer_gates_disjoint_on_ring h2b_pos hP hdvd2b layer).filter
         (fun gq => decide (gq.2 * period + gq.1.start + gq.1.len ≤ 2 * b))
@@ -1348,7 +1348,7 @@ private theorem layer_causal_cone_eq {dDbl period b n : ℕ}
     have hpart_loc : Uloc = ((locGates.filter inSub).map locGateMat).prod *
         ((locGates.filter (fun gq => !inSub gq)).map locGateMat).prod :=
       list_prod_partition_comm locGateMat inSub locGates hloc_pair
-    -- Every gate in `locGates.filter (!inSub ·)` is disjoint from `[lo, hi)`, hence commutes with `op`!
+    -- Every gate in `locGates.filter (!inSub ·)` is disjoint from `[lo, hi)`, hence commutes with `op`
     have hloc_out_comm :
         ((locGates.filter (fun gq => !inSub gq)).map locGateMat).prod *
           embedSubinterval lo hle_op core =
@@ -1392,7 +1392,7 @@ private theorem layer_causal_cone_eq {dDbl period b n : ℕ}
       rw [embedOnRing_conjTranspose, embedOnRing_mul h2b_pos hglen2b,
         embedOnRing_mul h2b_pos hglen2b, g.hU_mul_conj, g.hU_conj_mul, embedOnRing_one]
       exact ⟨rfl, rfl⟩
-    -- Every gate in `locGates.filter inSub` is of the form `embedSubinterval lo' hle' _`!
+    -- Every gate in `locGates.filter inSub` is of the form `embedSubinterval lo' hle' _`
     have hloc_in_sub : ∃ W : LocalObs dDbl (hi' - lo'),
         ((locGates.filter inSub).map locGateMat).prod = embedSubinterval lo' hle' W := by
       have hsub_one : embedSubinterval lo' hle' (1 : LocalObs dDbl (hi' - lo')) = 1 := by
@@ -1611,7 +1611,7 @@ private theorem computedEdgeMatrix_isHermitian_cg (spec : SpinChainSpec) (circ :
     Matrix.conjTranspose_one, hrawEdge.eq, he00]
 
 /-- Unitary conjugacy of `blockRingSum hL (computedEdgeMatrix spec circ)` to the shifted
-doubled ring Hamiltonian `H_dbl - (L * e00) • 1` (explicitly backing `CLAIM_MAP.tsv` line 11). -/
+doubled ring Hamiltonian `H_dbl - (L * e00) • 1` (explicitly backing `CLAIM_MAP.tsv` line 14). -/
 theorem thm_5_0_circuit_ring_unitary_conjugacy (spec : SpinChainSpec) (circ : PeriodicCircuit spec)
     (L : ℕ) (hL : 3 ≤ L) :
     let dDbl := spec.d * spec.d
@@ -1701,7 +1701,7 @@ theorem thm_5_0_circuit_ring_unitary_conjugacy (spec : SpinChainSpec) (circ : Pe
       Matrix.reindex eL eL (embedOnRing hLpos y rawEdge) =
         embedOnRing hn ⟨(y.val * circ.b) % n, Nat.mod_lt _ hn⟩ (localEdgeSum spec circ) := by
     intro y
-    -- Note `eL σ ⟨k, hk⟩ = finFunctionFinEquiv.symm (σ ⟨k / b, _⟩) ⟨k % b, _⟩`!
+    -- Note `eL σ ⟨k, hk⟩ = finFunctionFinEquiv.symm (σ ⟨k / b, _⟩) ⟨k % b, _⟩`
     have heL_apply : ∀ (σ : Fin L → Fin D) (k : Fin n),
         eL σ k = (finFunctionFinEquiv (m := dDbl) (n := circ.b)).symm
           (σ ⟨k.val / circ.b, Nat.div_lt_of_lt_mul k.isLt⟩)
@@ -1825,7 +1825,7 @@ theorem thm_5_0_circuit_ring_unitary_conjugacy (spec : SpinChainSpec) (circ : Pe
     · exact absurd (hiff.mp h1) h2
     · exact absurd (hiff.mpr h2) h1
     · rfl
-  -- Step 3: Sum over `y : Fin L` and simplify `U * (Hdbl - (L * e00.re) • 1) * Uᴴ`!
+  -- Step 3: Sum over `y : Fin L` and simplify `U * (Hdbl - (L * e00.re) • 1) * Uᴴ`
   refine ⟨(L : ℝ) * e00.re, ?_⟩
   have hsum_comp : blockRingSum hL (computedEdgeMatrix spec circ) =
       (∑ y : Fin L, embedOnRing hLpos y rawEdge) - ((L : ℂ) * e00) • 1 := by
@@ -1922,7 +1922,7 @@ theorem thm_5_0_circuit_ring_unitary_conjugacy (spec : SpinChainSpec) (circ : Pe
   push_cast
   rfl
 
-/-- **Unconditional proof of `thm_5_0_circuit_ring_gap`.** -/
+/-- **The ring of blocks with the edge matrix of the circuit has the first spacing of the ring of the chain.** -/
 theorem thm_5_0_circuit_ring_gap_proof (spec : SpinChainSpec) (circ : PeriodicCircuit spec)
     (L : ℕ) (hL : 3 ≤ L) :
     ∃ (hH : (blockRingSum hL (computedEdgeMatrix spec circ)).IsHermitian),
@@ -1997,7 +1997,7 @@ theorem thm_5_0_circuit_ring_gap_proof (spec : SpinChainSpec) (circ : PeriodicCi
     rw [hf2, hf1, hs2, hs1]
     linarith
   -- Step 2: Reindex `Hdbl` across `(Fin n → Fin (d * d)) ≃ (Fin n → Fin d) × (Fin n → Fin d)`
-  -- to match `H_ring ⊗ 1 + 1 ⊗ H_rinḡ`, then invoke `doubled_matrix_gap_eq`!
+  -- to match `H_ring ⊗ 1 + 1 ⊗ H_rinḡ`, then invoke `doubled_matrix_gap_eq`
   let eProd : (Fin n → Fin dDbl) ≃ (Fin n → Fin spec.d) × (Fin n → Fin spec.d) :=
     { toFun := fun f => (fun k => (doubledSiteEquiv spec.d (f k)).1,
                          fun k => (doubledSiteEquiv spec.d (f k)).2)

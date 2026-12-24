@@ -1,7 +1,7 @@
 -- Copyright (C) Dave Goel 2026--now. Licensed under the Apache License 2.0; see LICENSE.
 module
 
-public import UniqueGroundState1DSpectralGap.Defs.CitedInputs
+public import UniqueGroundState1DSpectralGap.Defs.Windows
 public import Mathlib.Computability.Primrec.List
 public import Mathlib.Data.Rat.Encodable
 
@@ -11,11 +11,11 @@ namespace UniqueGroundState1DSpectralGap
 
 open scoped BigOperators Matrix ComplexOrder
 
-/-! ## Pure-Mathlib `Primrec` RCF Code Combinators & Tarski Semantics
+/-! ## Primitive recursive codes of formulas, and their truth in `ℝ`
 
 Builds `RCFTerm` and `RCFFormula` directly at the `ℕ`-code level (`codeRCFTerm` / `codeRCFFormula`)
 so that:
-1. Every encoder is defined ONCE as a primitive recursive (`Primrec`, hence `Computable`) function
+1. Every encoder is defined once as a primitive recursive (`Primrec`, hence `Computable`) function
    producing valid `ℕ` formula codes, then decoded via `decodeRCFFormula`;
 2. `codeRCFFormula (decodeRCFFormula c) = c` holds for every valid code `c`, discharging
    `IsComputableRCFEncoders` directly via `Primrec.to_comp`;
@@ -148,10 +148,6 @@ termination_by n
 @[simp] theorem decodeRCFTerm_cNeg (a : ℕ) :
     decodeRCFTerm (cNeg a) = .neg (decodeRCFTerm a) := by
   rw [decodeRCFTerm]; simp [cNeg]
-
-@[simp] theorem decodeRCFTerm_cSub (a b : ℕ) :
-    decodeRCFTerm (cSub a b) = .add (decodeRCFTerm a) (.neg (decodeRCFTerm b)) := by
-  simp [cSub]
 
 @[simp] theorem decodeRCFFormula_cEq (a b : ℕ) :
     decodeRCFFormula (cEq a b) = .eq (decodeRCFTerm a) (decodeRCFTerm b) := by
@@ -466,7 +462,11 @@ theorem evalCx_cxSumList (env : ℕ → ℝ) (zs : List CxCode) :
 @[simp] theorem holdsCode_cExists (env : ℕ → ℝ) (a : ℕ) :
     holdsCode env (cExists a) ↔
       ∃ x : ℝ, holdsCode (fun n => match n with | 0 => x | k + 1 => env k) a := by
-  rw [holdsCode, decodeRCFFormula_cExists, RCFFormula.Holds]; rfl
+  rw [holdsCode, decodeRCFFormula_cExists, RCFFormula.Holds]
+  exact exists_congr (fun x => by
+    have hfun : (fun n => Nat.casesOn n x env) = (fun n => match n with | 0 => x | k + 1 => env k) := by
+      funext n; cases n <;> rfl
+    rw [hfun]; rfl)
 
 @[simp] theorem holdsCode_cTrue (env : ℕ → ℝ) : holdsCode env cTrue := by
   simp [cTrue]

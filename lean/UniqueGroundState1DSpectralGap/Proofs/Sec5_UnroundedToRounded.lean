@@ -1,9 +1,9 @@
 -- Copyright (C) Dave Goel 2026--now. Licensed under the Apache License 2.0; see LICENSE.
 module
 
+public import UniqueGroundState1DSpectralGap.Defs.Windows
 public import UniqueGroundState1DSpectralGap.Proofs.Sec5_Rounding
 public import UniqueGroundState1DSpectralGap.Proofs.Sec5_Window
-public import UniqueGroundState1DSpectralGap.Defs.CitedInputs
 
 @[expose] public section
 
@@ -12,25 +12,10 @@ namespace UniqueGroundState1DSpectralGap
 open scoped BigOperators Matrix ComplexOrder
 open Filter Topology
 
-/-! ## Section 5 Pure-Mathlib Deductions: Eq. (13) Compression & Unrounded-to-Rounded Circuit Bounds
-
-Proves **100% unconditionally in pure Mathlib** (zero external inputs):
-1. **Per-term truncation → Eq. (13) compression (`eq13_compression_of_per_term_truncation`):**
-   From Li–Zou's per-term truncation bound `‖T_L p_x^{dbl} T_L^* - V_{L,s} p_x^{dbl} V_{L,s}^*‖ ≤ C₁ e^{-c₁ s}`
-   for all `x : Fin L`, charges BOTH centering errors (`≤ 2 C₁ e^{-c₁ s}` per term), sums over `L`
-   terms, and compresses by the vacuum-padding isometry `J` onto the aligned `m`-block window to obtain
-   `‖J^* K_L J - J^* (∑_x B_x^{centered}) J‖ ≤ 2 C₁ L e^{-c₁ s}` (TeX Eq. (13), lines 960–986).
-2. **Eq. (13) → Vacuum residual & window-operator bounds (`unrounded_vac_and_window_bounds_of_eq13`):**
-   From Eq. (13) (`‖K_win - W_m(a₀)‖ ≤ δ_s`, `K_win |0^m⟩ = 0`) and `Sec5_Rounding`'s
-   `windowOp_shiftedEdge` + `residualVacVec_norm_sq_le_windowOp_vac`, proves:
-   - `‖residualVacVec hD a₀‖² ≤ δ_s²`,
-   - `‖W_m(j₀) - K_win‖ ≤ (m + 2) δ_s` (as `PosSemidef` matrix inequalities).
-3. **Gram–Schmidt algebraic circuit rounding (`round_unrounded_circuit_of_eq13`):**
-   Using `exists_algebraic_unitary_close` (`Sec5_Rounding.lean`) and continuity of finite gate
-   products, `computedEdgeMatrix`, `vacuumFreeEdge`, `residualVacVec`, and `windowOp`, rounds ANY
-   `UnroundedPeriodicCircuit spec` satisfying Eq. (13) to an ACTUAL algebraic `PeriodicCircuit spec`
-   satisfying ALL FOUR conclusions of `LiZouDisentanglingInput.truncated_periodic_circuits` with
-   arbitrary prescribed slack `t > 0`! -/
+/-! ## Section 5: Compression and circuit rounding
+Proves compression bounds from per-term truncation in `eq13_compression_of_per_term_truncation`.
+Proves vacuum residual and window bounds in `unrounded_vac_and_window_bounds_of_eq13`.
+Rounds circuits with positive slack in `round_unrounded_circuit_of_eq13`. -/
 
 /-! ### Part 1: Entrywise-norm → `PosSemidef` bound, `PosSemidef` compression, and `≤` `vacPerturb` bound -/
 
@@ -192,13 +177,7 @@ theorem vacPerturb_posSemidef_bounds_le {D : ℕ} (hD : 0 < D) {a : LocalObs D 2
       dsimp only [η]; field_simp [ne_of_gt hS_pos]
     dsimp only [S] at hmul; linarith
 
-/-- Principal submatrix compression preserves `PosSemidef`. -/
-theorem submatrix_compress_posSemidef {α β : Type*} [Fintype α] [Fintype β]
-    (f : α → β) {A : Matrix β β ℂ} (hA : A.PosSemidef) :
-    (A.submatrix f f).PosSemidef :=
-  hA.submatrix f
-
-/-- Operator norm bound `‖A v‖² ≤ δ² ‖v‖²` from `(δ • 1 ± A).PosSemidef`! -/
+/-- Operator norm bound `‖A v‖² ≤ δ² ‖v‖²` from `(δ • 1 ± A).PosSemidef`. -/
 theorem norm_sq_mulVec_le_of_posSemidef_bound {ι : Type*} [Fintype ι] [DecidableEq ι]
     {A : Matrix ι ι ℂ} {δ : ℝ} (hδ : 0 ≤ δ)
     (hup : ((δ : ℂ) • (1 : Matrix ι ι ℂ) - A).PosSemidef)
@@ -212,7 +191,7 @@ theorem norm_sq_mulVec_le_of_posSemidef_bound {ι : Type*} [Fintype ι] [Decidab
     have h := hlo.isHermitian.sub h1H
     have heq : ((δ : ℂ) • (1 : Matrix ι ι ℂ) + A) - (δ : ℂ) • 1 = A := by abel
     rwa [heq] at h
-  -- Diagonalize `A`: every eigenvalue satisfies `|λ_j| ≤ δ`, so `‖A v‖² = ∑ λ_j² |c_j|² ≤ δ² ∑ |c_j|² = δ² ‖v‖²`!
+  -- Diagonalize `A`: every eigenvalue satisfies `|λ_j| ≤ δ`, so `‖A v‖² = ∑ λ_j² |c_j|² ≤ δ² ∑ |c_j|² = δ² ‖v‖²`
   have heig_le : ∀ j : ι, |hA.eigenvalues j| ≤ δ := by
     intro j
     let u : ι → ℂ := ⇑(hA.eigenvectorBasis j)
@@ -290,21 +269,21 @@ theorem norm_sq_mulVec_le_of_posSemidef_bound {ι : Type*} [Fintype ι] [Decidab
     exact pow_le_pow_left₀ (abs_nonneg _) this 2
   exact mul_le_mul_of_nonneg_right hsq (sq_nonneg _)
 
-/-! ### Part 2: Per-Term Truncation → Finite-Ring Eq. (13) Compression (TeX 960–986) -/
+/-! ### Part 2: Per-Term Truncation → Compression on a Finite Ring -/
 
-/-- **TeX Eq. (13) Finite-Ring Compression from Li–Zou Per-Term Truncation (100% pure Mathlib):**
+/-- **Compression on a finite ring from the truncation of each term:**
 Given `L` Hermitian exact conjugated terms `A x` (`T_L p_x^{dbl} T_L^*`) and `L` Hermitian
 truncated terms `B x` (`V_{L,s} p_x^{dbl} V_{L,s}^*`) on any finite Hilbert space `ι` with
 reference vacuum `vac : ι`, if each term satisfies the per-term Li–Zou (90) bound
 `‖A x - B x‖ ≤ η` (as `PosSemidef` matrices `η • 1 ± (A x - B x) ≥ 0`), then:
 1. Centering each term by its vacuum expectation costs at most `2 * η` per term (`‖(A x - ⟨vac, A x vac⟩) - (B x - ⟨vac, B x vac⟩)‖ ≤ 2 * η`);
-2. Summing over all `L` terms and compressing by ANY embedding `J : α → ι` (e.g. padding an
+2. Summing over all `L` terms and compressing by any embedding `J : α → ι` (e.g. padding an
    aligned `m`-block window by `|0⟩` outside) yields the exact Eq. (13) bound:
    ```
      ((2 * η * L) • 1 ± (K_win - W_trunc)).PosSemidef
    ```
    where `K_win = (∑ x, (A x - A x vac vac • 1)).submatrix J J` and
-   `W_trunc = (∑ x, (B x - B x vac vac • 1)).submatrix J J`! -/
+   `W_trunc = (∑ x, (B x - B x vac vac • 1)).submatrix J J`. -/
 theorem eq13_compression_of_per_term_truncation {ι α : Type*} [Fintype ι] [DecidableEq ι]
     [Fintype α] [DecidableEq α] (L : ℕ) (vac : ι) (J : α → ι) (hJ_inj : Function.Injective J)
     (A B : Fin L → Matrix ι ι ℂ) {η : ℝ} (hη : 0 ≤ η)
@@ -499,11 +478,12 @@ private theorem embedSubinterval_one_sec5 {d len r : ℕ} (off : ℕ) (hoff : of
       exact Matrix.one_apply_ne hne
     · rfl
 
-/-- **Pure-Mathlib Section 5 Deduction ("Removing creation terms", TeX 988–1010):**
-Given ANY edge matrix `a` with `a |00⟩⟨00| = 0`, any `m ≥ 2`, `δ_s ≥ 0`, and any window operator
+/-- **Section 5, "Removing creation terms":**
+Given any edge matrix `a` with vanishing vacuum diagonal entry `a (fun _ => ⟨0, hD⟩) (fun _ => ⟨0, hD⟩) = 0`,
+any `m ≥ 2`, `δ_s ≥ 0`, and any window operator
 `K_win` killing `|0^m⟩` such that `‖W_m(a) - K_win‖ ≤ δ_s` (as `PosSemidef` matrices):
 1. `‖residualVacVec hD a‖² ≤ δ_s²`;
-2. `‖W_m(vacuumFreeEdge hD a) - K_win‖ ≤ (m + 2) * δ_s` (as `PosSemidef` matrices)! -/
+2. `‖W_m(vacuumFreeEdge hD a) - K_win‖ ≤ (m + 2) * δ_s` (as `PosSemidef` matrices). -/
 theorem unrounded_vac_and_window_bounds_of_eq13 {D : ℕ} (hD : 0 < D) (m : ℕ) (hm : 2 ≤ m)
     (a : LocalObs D 2) (h00 : a (fun _ => ⟨0, hD⟩) (fun _ => ⟨0, hD⟩) = 0)
     (K_win : LocalObs D m) (hK_vac : ∀ σ, K_win σ (fun _ => ⟨0, hD⟩) = 0)
@@ -535,7 +515,7 @@ theorem unrounded_vac_and_window_bounds_of_eq13 {D : ℕ} (hD : 0 < D) (m : ℕ)
   have hz_le : ∑ τ : Fin 2 → Fin D, ‖residualVacVec hD a τ‖ ^ 2 ≤ δ_s ^ 2 :=
     le_trans (residualVacVec_norm_sq_le_windowOp_vac hD m hm a h00) hWvac_le
   refine ⟨hz_le, ?_⟩
-  -- Now bound `W_m(j) - K_win = (W_m(a) - K_win) - W_m(V_*)`!
+  -- Now bound `W_m(j) - K_win = (W_m(a) - K_win) - W_m(V_*)`
   obtain ⟨hV_up, hV_lo⟩ := vacPerturb_posSemidef_bounds_le hD h00 hδ hz_le
   let fL : (Fin 1 → Fin D) → (Fin 2 → Fin D) := fun σ i => if i = 0 then ⟨0, hD⟩ else σ 0
   let fR : (Fin 1 → Fin D) → (Fin 2 → Fin D) := fun σ i => if i = 0 then σ 0 else ⟨0, hD⟩
@@ -897,7 +877,7 @@ private theorem exists_alg_layer_close {dDbl period n : ℕ} (hn : 0 < n) (hP : 
       have horig := hdisj.1 g₂' hg₂'_mem ⟨i.val, by omega⟩ ⟨j.val, by omega⟩
       simpa [hg_s, hs2] using horig
     refine ⟨g_alg :: rest_alg, by simp [hg_s, hg_l, hrest_map], hpair, fun σ τ => ?_⟩
-    -- Rewrite both folds as `F_g * F_rest` via `foldl_mul_right`!
+    -- Rewrite both folds as `F_g * F_rest` via `foldl_mul_right`
     have hfold_eq : ∀ {G : Type} (step : G → LocalObs dDbl n) (init : LocalObs dDbl n) (L : List G),
         L.foldl (fun acc x => acc * step x) init = init * L.foldl (fun acc x => acc * step x) 1 :=
       fun step init L => foldl_mul_right step L init
@@ -944,7 +924,7 @@ private theorem exists_alg_layer_close {dDbl period n : ℕ} (hn : 0 < n) (hP : 
 
 /-- Rounding an entire `UnroundedPeriodicCircuit spec` to an algebraic `PeriodicCircuit spec`
 with identical `period`, `b`, and `(layers.map maxGateLen).sum`, and arbitrarily close
-`circuitUnitaryOnRing` on `3 * b` sites! -/
+`circuitUnitaryOnRing` on `3 * b` sites. -/
 theorem exists_alg_circuit_close (spec : SpinChainSpec) (circ₀ : UnroundedPeriodicCircuit spec)
     {ε : ℝ} (hε : 0 < ε) :
     ∃ circ : PeriodicCircuit spec,
@@ -991,13 +971,7 @@ theorem exists_alg_circuit_close (spec : SpinChainSpec) (circ₀ : UnroundedPeri
       foldl_mul_left (fun layer => unroundedLayerUnitaryOnRing h3b circ₀.hPeriod layer) rest]
     exact hmul _ _ hrest_close hL_close σ τ
 
-/-- **Full Pure-Mathlib Unrounded-to-Rounded Section 5 Theorem (`round_unrounded_circuit_of_eq13`):**
-Given ANY `UnroundedPeriodicCircuit spec` whose unrounded edge matrix `a₀` satisfies Eq. (13)
-against a Hermitian window operator `K_win` (`K_win |0^m⟩ = 0`, `‖W_m(a₀) - K_win‖ ≤ δ_s`),
-edge-norm bound `‖j₀‖ ≤ M₀`, and lower bound `K_win ≥ (1 - θ) g₁ R_m + θ κ N_m` on `ran R_m`:
-for EVERY slack `t > 0`, Gram–Schmidt algebraic unitary rounding produces an ACTUAL algebraic
-`PeriodicCircuit spec` satisfying ALL FOUR inequalities of
-`LiZouDisentanglingInput.truncated_periodic_circuits`! -/
+/-- Rounds a circuit with Eq. (13), edge bounds, and a window lower bound to an algebraic circuit with any positive slack. -/
 theorem round_unrounded_circuit_of_eq13 (spec : SpinChainSpec)
     (circ₀ : UnroundedPeriodicCircuit spec)
     (m : ℕ) (hm : 2 ≤ m)
@@ -1045,7 +1019,7 @@ theorem round_unrounded_circuit_of_eq13 (spec : SpinChainSpec)
     change _ - _ * (1 : ℂ) = 0; ring
   obtain ⟨hz₀_le, hWj₀_up, hWj₀_lo⟩ :=
     unrounded_vac_and_window_bounds_of_eq13 hD m hm a₀ ha₀_00 K_win hK_vac hδ hEq13_up hEq13_lo
-  -- Define the continuous map from ring unitary `U` on `3 * circ₀.b` sites to `(j(U), z(U), W_m(j(U)))`!
+  -- Define the continuous map from ring unitary `U` on `3 * circ₀.b` sites to `(j(U), z(U), W_m(j(U)))`
   let padTo3b (σ : Fin 2 → Fin D) : Fin (3 * circ₀.b) → Fin dDbl :=
     fun k =>
       if hk : k.val < 2 * circ₀.b then blockedConfigEquiv dDbl circ₀.b 2 σ ⟨k.val, hk⟩
@@ -1171,7 +1145,7 @@ theorem round_unrounded_circuit_of_eq13 (spec : SpinChainSpec)
             (fun i => if i = 0 then τ ⟨m - 1 + (0 : Fin 1).val, by omega⟩ else ⟨0, hD⟩)
         else 0) := hite_cont (entryCont _ _) continuous_const
     exact (hL.add hM).add hR
-  -- Compose with `edgeOfU` at `U₀ := unroundedCircuitUnitaryOnRing circ₀ (3 * circ₀.b) h3b`!
+  -- Compose with `edgeOfU` at `U₀ := unroundedCircuitUnitaryOnRing circ₀ (3 * circ₀.b) h3b`
   let U₀ := unroundedCircuitUnitaryOnRing circ₀ (3 * circ₀.b) h3b
   have hedge_U₀ : edgeOfU U₀ = a₀ := rfl
   let N2 : ℝ := (Fintype.card (Fin 2 → Fin D) : ℝ)
@@ -1201,7 +1175,7 @@ theorem round_unrounded_circuit_of_eq13 (spec : SpinChainSpec)
     exact h1.eventually (Metric.ball_mem_nhds _ (div_pos ht hNm_pos))
   obtain ⟨ε_U, hε_U_pos, hε_U_ball⟩ := Metric.eventually_nhds_iff.mp (hev_j.and (hev_z.and hev_W))
   obtain ⟨circ, _hper_eq, hb_eq, hS_eq, hU_close⟩ := exists_alg_circuit_close spec circ₀ hε_U_pos
-  -- Transport along `hb_eq : circ.b = circ₀.b`!
+  -- Transport along `hb_eq : circ.b = circ₀.b`
   rcases circ with ⟨c_per, hc_per, c_layers, c_b, hc_b_pos, hc_b_dvd, hc_b_supp⟩
   dsimp only at hb_eq hS_eq hU_close
   subst hb_eq
@@ -1297,7 +1271,7 @@ theorem round_unrounded_circuit_of_eq13 (spec : SpinChainSpec)
     rw [heq]; exact hj₀_lo.add hdj_psd.2
   · -- `∑ ‖z_alg σ‖² ≤ (δ_s + t)²`
     rw [hedge_alg]; exact le_of_lt hz_lt
-  · -- Window lower bound on `ψ` with `ψ |0^m⟩ = 0`!
+  · -- Window lower bound on `ψ` with `ψ |0^m⟩ = 0`
     intro θ hθ0 hθ1 ψ hψ0
     have hK := hK_lower θ hθ0 hθ1 ψ hψ0
     have hdiff_tot : ((((((m : ℝ) + 2) * δ_s + t : ℝ) : ℂ) • (1 : LocalObs D m) +
@@ -1350,7 +1324,7 @@ theorem round_unrounded_circuit_of_eq13 (spec : SpinChainSpec)
 
 /-! ### Part 5: Deriving `‖j₀‖ ≤ ‖a′‖ ≤ 3 ‖a₀‖` Directly from the Raw Edge Bound (`j₀ = Q a′ Q`) -/
 
-/-- **Pure-Mathlib Operator-Norm Bound on `vacuumFreeEdge` from Raw Edge Matrix `a`:**
+/-- **Operator-Norm Bound on `vacuumFreeEdge` from Raw Edge Matrix `a`:**
 For any Hermitian two-block edge matrix `a : LocalObs D 2` with `a |00⟩⟨00| = 0` and raw
 operator-norm bound `((M_a : ℂ) • 1 ± a).PosSemidef` (`0 ≤ M_a`):
 1. `u = creationLeft hD a` satisfies `‖u‖² ≤ M_a²`, so `((M_a : ℂ) • 1 ± vacColOp hD u).PosSemidef`;
@@ -1358,7 +1332,7 @@ operator-norm bound `((M_a : ℂ) • 1 ± a).PosSemidef` (`0 ≤ M_a`):
    `(((3 * M_a : ℝ) : ℂ) • 1 ± shiftedEdge hD a).PosSemidef`;
 3. Since `vacuumFreeEdge hD a = Q * shiftedEdge hD a * Q` where `Q = 1 - |00⟩⟨00|` is an
    orthogonal projection, `vacuumFreeEdge hD a` satisfies
-   `(((3 * M_a : ℝ) : ℂ) • 1 ± vacuumFreeEdge hD a).PosSemidef`! -/
+   `(((3 * M_a : ℝ) : ℂ) • 1 ± vacuumFreeEdge hD a).PosSemidef`. -/
 theorem vacuumFreeEdge_opNorm_le_three_mul {D : ℕ} (hD : 0 < D)
     {a : LocalObs D 2} (ha_herm : a.IsHermitian)
     (h00 : a (fun _ => ⟨0, hD⟩) (fun _ => ⟨0, hD⟩) = 0)
@@ -1402,7 +1376,7 @@ theorem vacuumFreeEdge_opNorm_le_three_mul {D : ℕ} (hD : 0 < D)
     have ha_vec := norm_sq_mulVec_le_of_posSemidef_bound hMa ha_up ha_lo e0
     simp only [hmul_e0, he0_norm, mul_one] at ha_vec
     exact le_trans hle_sum ha_vec
-  -- Step 2: `((M_a : ℂ) • 1 ± vacColOp hD u).PosSemidef` via Cauchy–Schwarz!
+  -- Step 2: `((M_a : ℂ) • 1 ± vacColOp hD u).PosSemidef` via Cauchy–Schwarz
   have hDu_psd : ((M_a : ℂ) • (1 : LocalObs D 1) - vacColOp hD u).PosSemidef ∧
       ((M_a : ℂ) • (1 : LocalObs D 1) + vacColOp hD u).PosSemidef := by
     have hDuH := vacColOp_isHermitian hD u
@@ -1425,8 +1399,8 @@ theorem vacuumFreeEdge_opNorm_le_three_mul {D : ℕ} (hD : 0 < D)
           rw [hbij]
           have hinner : ∀ α : Fin D,
               star (ψ (fun _ => α)) * ∑ τ : Fin 1 → Fin D,
-                (u α * (if τ 0 = ⟨0, hD⟩ then 1 else 0) +
-                  (if α = ⟨0, hD⟩ then 1 else 0) * star (u (τ 0))) * ψ τ =
+                (u α * (if τ ⟨0, Nat.zero_lt_one⟩ = ⟨0, hD⟩ then 1 else 0) +
+                  (if α = ⟨0, hD⟩ then 1 else 0) * star (u (τ ⟨0, Nat.zero_lt_one⟩))) * ψ τ =
               star (ψ (fun _ => α)) * u α * ψ z1 +
               (if α = ⟨0, hD⟩ then star (ψ z1) * ∑ β : Fin D, star (u β) * ψ (fun _ => β) else 0) := by
             intro α
@@ -1529,28 +1503,28 @@ theorem vacuumFreeEdge_opNorm_le_three_mul {D : ℕ} (hD : 0 < D)
       simp only [Complex.zero_re, Complex.zero_im, Complex.add_re, Complex.add_im,
         Complex.ofReal_re, Complex.ofReal_im, hermitian_quadForm_im_zero' hDuH ψ, add_zero]
       exact ⟨by linarith [(abs_le.mp (hquad ψ)).1], trivial⟩
-  -- Step 3: Lift `leftBlockOp` and `rightBlockOp` (`embedSubinterval` at offsets `0` and `1`) to get `± a' ≤ 3 M_a`!
+  -- Step 3: Lift `leftBlockOp` and `rightBlockOp` (`embedSubinterval` at offsets `0` and `1`) to get `± a' ≤ 3 M_a`
   have hleft_eq : ∀ A : LocalObs D 1, leftBlockOp A = embedSubinterval 0 (by decide : 0 + 1 ≤ 2) A := by
     intro A; ext σ τ; unfold leftBlockOp embedSubinterval
-    have hiff : (σ 1 = τ 1) ↔ ∀ k : Fin 2, (k.val < 0 ∨ 0 + 1 ≤ k.val) → σ k = τ k := by
+    have hiff : (σ ⟨1, Nat.one_lt_two⟩ = τ ⟨1, Nat.one_lt_two⟩) ↔ ∀ k : Fin 2, (k.val < 0 ∨ 0 + 1 ≤ k.val) → σ k = τ k := by
       constructor
       · intro h k hk; fin_cases k
         · simp at hk
         · exact h
-      · intro h; exact h 1 (by decide)
-    by_cases h : σ 1 = τ 1
+      · intro h; exact h ⟨1, Nat.one_lt_two⟩ (by decide)
+    by_cases h : σ ⟨1, Nat.one_lt_two⟩ = τ ⟨1, Nat.one_lt_two⟩
     · rw [if_pos h, if_pos (hiff.mp h)]
       congr 1 <;> (funext j; fin_cases j; rfl)
     · rw [if_neg h, if_neg (fun h' => h (hiff.mpr h'))]
   have hright_eq : ∀ A : LocalObs D 1, rightBlockOp A = embedSubinterval 1 (by decide : 1 + 1 ≤ 2) A := by
     intro A; ext σ τ; unfold rightBlockOp embedSubinterval
-    have hiff : (σ 0 = τ 0) ↔ ∀ k : Fin 2, (k.val < 1 ∨ 1 + 1 ≤ k.val) → σ k = τ k := by
+    have hiff : (σ ⟨0, Nat.zero_lt_two⟩ = τ ⟨0, Nat.zero_lt_two⟩) ↔ ∀ k : Fin 2, (k.val < 1 ∨ 1 + 1 ≤ k.val) → σ k = τ k := by
       constructor
       · intro h k hk; fin_cases k
         · exact h
         · simp at hk
-      · intro h; exact h 0 (by decide)
-    by_cases h : σ 0 = τ 0
+      · intro h; exact h ⟨0, Nat.zero_lt_two⟩ (by decide)
+    by_cases h : σ ⟨0, Nat.zero_lt_two⟩ = τ ⟨0, Nat.zero_lt_two⟩
     · rw [if_pos h, if_pos (hiff.mp h)]
       congr 1 <;> (funext j; fin_cases j; rfl)
     · rw [if_neg h, if_neg (fun h' => h (hiff.mpr h'))]
@@ -1591,7 +1565,7 @@ theorem vacuumFreeEdge_opNorm_le_three_mul {D : ℕ} (hD : 0 < D)
       simp only [Matrix.sub_apply, Matrix.add_apply, Matrix.smul_apply, smul_eq_mul,
         Complex.ofReal_mul, Complex.ofReal_ofNat]; ring
     rw [heq]; exact (ha_lo.add hL_up).add hR_lo
-  -- Step 4: Exact projection identity `vacuumFreeEdge hD a = Q * shiftedEdge hD a * Q` (`Q = 1 - |00⟩⟨00|`)!
+  -- Step 4: Exact projection identity `vacuumFreeEdge hD a = Q * shiftedEdge hD a * Q` (`Q = 1 - |00⟩⟨00|`)
   let Q : LocalObs D 2 := fun σ τ => if σ = τ ∧ σ ≠ z0 then 1 else 0
   have hQ_herm : Qᴴ = Q := by
     ext σ τ; rw [Matrix.conjTranspose_apply]; dsimp only [Q]

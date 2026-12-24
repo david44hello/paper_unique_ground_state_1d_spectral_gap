@@ -1,7 +1,7 @@
 -- Copyright (C) Dave Goel 2026--now. Licensed under the Apache License 2.0; see LICENSE.
 module
 
-public import UniqueGroundState1DSpectralGap.Defs.CitedInputs
+public import UniqueGroundState1DSpectralGap.Defs.Windows
 public import UniqueGroundState1DSpectralGap.Proofs.Eq14_Compactness
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Analysis.SpecificLimits.Basic
@@ -15,291 +15,10 @@ namespace UniqueGroundState1DSpectralGap
 open scoped BigOperators
 open Filter Topology
 
-/-! ## Section 3: Direct split from Ukai Theorem 3.1 and uniform twisted-ring convergence
-
-Contains the paper's own Section 3 deductions:
-1. Fekete's subadditivity theorem: for nonnegative subadditive `S : ℕ → ℝ` (`S 0 = 0`),
-   `S n / n` converges to `inf_{k ≥ 1} S k / k`, whence `(4 S w - 2 S (2 w)) / w → 0`.
-2. Direct split contradiction from Ukai (`arXiv:2407.12324v1` Thm. 3.1): excludes `p_N → 0`
-   along any subsequence and establishes `∃ c₀ > 0, ∀ᶠ N, c₀ ≤ intervalOverlap ω N` and
-   non-disjointness `2 √(1 - intervalOverlap ω N) < 2` (avoiding Ukai's later entropy estimate).
-3. Compact-uniform convergence of 1-Lipschitz spectral distance functions from two-sided
-   spectral inclusions (`0 ∈ S_n, 0 ∈ S`).
-4. Proofs of Theorem 3.1 (positive-gap and zero-gap cases). -/
-
-/-- Auxiliary subadditive multiple bound: `S (q * k) ≤ q * S k`. -/
-private theorem subadditive_mul_le {S : ℕ → ℝ} (h0 : S 0 = 0)
-    (hsub : ∀ a b, S (a + b) ≤ S a + S b) (k q : ℕ) :
-    S (q * k) ≤ (q : ℝ) * S k := by
-  induction q with
-  | zero => simp [h0]
-  | succ q ih =>
-    rw [Nat.succ_mul, Nat.cast_succ, add_mul, one_mul]
-    linarith [hsub (q * k) k, ih]
-
-/-- Fekete's subadditivity lemma: for any nonnegative subadditive sequence `S : ℕ → ℝ`
-with `S 0 = 0`, the ratio `S n / n` converges to `L = sInf { S k / k | 1 ≤ k }`. -/
-theorem fekete_subadditive_tendsto {S : ℕ → ℝ} (hnonneg : ∀ j, 0 ≤ S j)
-    (h0 : S 0 = 0) (hsub : ∀ a b, S (a + b) ≤ S a + S b) :
-    ∃ L : ℝ, Tendsto (fun n : ℕ => S n / (n : ℝ)) atTop (nhds L) := by
-  let A : Set ℝ := { x : ℝ | ∃ k : ℕ, 1 ≤ k ∧ x = S k / (k : ℝ) }
-  have hAne : A.Nonempty := ⟨S 1 / ((1 : ℕ) : ℝ), 1, le_rfl, rfl⟩
-  have hAbdd : BddBelow A := ⟨0, fun x ⟨k, hk, hx⟩ => by
-    rw [hx]; exact div_nonneg (hnonneg k) (Nat.cast_nonneg k)⟩
-  let L : ℝ := sInf A
-  refine ⟨L, ?_⟩
-  rw [Metric.tendsto_atTop]
-  intro ε hε
-  have hlt : L < L + ε / 2 := by linarith
-  obtain ⟨y, ⟨k, hk, rfl⟩, hy_lt⟩ := exists_lt_of_csInf_lt hAne hlt
-  have hk_pos : (0 : ℝ) < (k : ℝ) := Nat.cast_pos.mpr (Nat.lt_of_lt_of_le Nat.zero_lt_one hk)
-  -- Bound the remainder values `S r` for `0 ≤ r < k` by `M_rem`.
-  let M_rem : ℝ := (Finset.range k).sup' (Finset.nonempty_range_iff.mpr (Nat.ne_of_gt hk)) S
-  have hM_nonneg : 0 ≤ M_rem :=
-    le_trans (hnonneg 0) (Finset.le_sup' S (Finset.mem_range.mpr hk))
-  have hrem_le : ∀ r < k, S r ≤ M_rem := fun r hr =>
-    Finset.le_sup' S (Finset.mem_range.mpr hr)
-  -- Pick `N₀ ≥ 1` large enough that `M_rem / N₀ < ε / 2`.
-  obtain ⟨N₀, hN₀⟩ := exists_nat_gt (M_rem / (ε / 2))
-  refine ⟨max 1 N₀, fun n hn => ?_⟩
-  have hn1 : 1 ≤ n := le_trans (le_max_left 1 N₀) hn
-  have hn_pos : (0 : ℝ) < (n : ℝ) := Nat.cast_pos.mpr (Nat.lt_of_lt_of_le Nat.zero_lt_one hn1)
-  have hL_le : L ≤ S n / (n : ℝ) := csInf_le hAbdd ⟨n, hn1, rfl⟩
-  -- Euclidean division `n = q * k + r` with `r < k`.
-  let q := n / k
-  let r := n % k
-  have hdiv : q * k + r = n := by
-    dsimp only [q, r]
-    rw [mul_comm]
-    exact Nat.div_add_mod n k
-  have hr_lt : r < k := Nat.mod_lt n (Nat.lt_of_lt_of_le Nat.zero_lt_one hk)
-  have hSn_le : S n ≤ (q : ℝ) * S k + M_rem := by
-    rw [← hdiv]
-    exact le_trans (hsub (q * k) r) (add_le_add (subadditive_mul_le h0 hsub k q) (hrem_le r hr_lt))
-  have hqk_le_n : ((q : ℝ) * (k : ℝ)) ≤ (n : ℝ) := by
-    have : q * k ≤ n := by omega
-    exact_mod_cast this
-  have hupper : S n / (n : ℝ) ≤ S k / (k : ℝ) + M_rem / (n : ℝ) := by
-    have hqSk : (q : ℝ) * S k / (n : ℝ) ≤ S k / (k : ℝ) := by
-      rw [div_le_div_iff₀ hn_pos hk_pos]
-      calc
-        (q : ℝ) * S k * (k : ℝ) = ((q : ℝ) * (k : ℝ)) * S k := by ring
-        _ ≤ (n : ℝ) * S k := mul_le_mul_of_nonneg_right hqk_le_n (hnonneg k)
-        _ = S k * (n : ℝ) := by ring
-    calc
-      S n / (n : ℝ) ≤ ((q : ℝ) * S k + M_rem) / (n : ℝ) :=
-        div_le_div_of_nonneg_right hSn_le (le_of_lt hn_pos)
-      _ = (q : ℝ) * S k / (n : ℝ) + M_rem / (n : ℝ) := add_div _ _ _
-      _ ≤ S k / (k : ℝ) + M_rem / (n : ℝ) := by linarith [hqSk]
-  have hM_small : M_rem / (n : ℝ) < ε / 2 := by
-    have hn_gt : M_rem / (ε / 2) < (n : ℝ) :=
-      lt_of_lt_of_le hN₀ (Nat.cast_le.mpr (le_trans (le_max_right 1 N₀) hn))
-    exact (div_lt_iff₀ hn_pos).mpr (by
-      have := (div_lt_iff₀ (half_pos hε)).mp hn_gt
-      linarith)
-  rw [Real.dist_eq, abs_of_nonneg (sub_nonneg.mpr hL_le)]
-  linarith
-
-/-- Consequence of Fekete's lemma used in Section 3: `(4 S w - 2 S (2 w)) / w → 0`. -/
-theorem subadditive_four_minus_two_little_o {S : ℕ → ℝ} (hnonneg : ∀ j, 0 ≤ S j)
-    (h0 : S 0 = 0) (hsub : ∀ a b, S (a + b) ≤ S a + S b) :
-    Tendsto (fun w : ℕ => (4 * S w - 2 * S (2 * w)) / (w : ℝ)) atTop (nhds 0) := by
-  obtain ⟨L, hL⟩ := fekete_subadditive_tendsto hnonneg h0 hsub
-  have h2L : Tendsto (fun w : ℕ => S (2 * w) / ((2 * w : ℕ) : ℝ)) atTop (nhds L) :=
-    hL.comp (tendsto_atTop_mono (fun w => by omega : ∀ w, w ≤ 2 * w) tendsto_id)
-  have hcomb : Tendsto (fun w : ℕ =>
-      4 * (S w / (w : ℝ)) - 4 * (S (2 * w) / ((2 * w : ℕ) : ℝ))) atTop (nhds (4 * L - 4 * L)) :=
-    (hL.const_mul 4).sub (h2L.const_mul 4)
-  rw [sub_self] at hcomb
-  refine hcomb.congr' ?_
-  filter_upwards [eventually_ge_atTop 1] with w hw
-  have hw0 : (w : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
-  push_cast
-  field_simp [hw0]
-  ring
-
-/-- Elementary binary entropy lower bound: `x log x + (1 - x) log(1 - x) ≥ -log 2` for `x ∈ (0, 1)`. -/
-private theorem binary_entropy_lower {x : ℝ} (hx0 : 0 < x) (hx1 : x < 1) :
-    -Real.log 2 ≤ x * Real.log x + (1 - x) * Real.log (1 - x) := by
-  have h1x : 0 < 1 - x := sub_pos.mpr hx1
-  have h1 : Real.log (1 / (2 * x)) ≤ 1 / (2 * x) - 1 :=
-    Real.log_le_sub_one_of_pos (by positivity)
-  have h2 : Real.log (1 / (2 * (1 - x))) ≤ 1 / (2 * (1 - x)) - 1 :=
-    Real.log_le_sub_one_of_pos (by positivity)
-  have hm1 : x * Real.log (1 / (2 * x)) ≤ 1 / 2 - x := by
-    have := mul_le_mul_of_nonneg_left h1 (le_of_lt hx0)
-    have hsimp : x * (1 / (2 * x) - 1) = 1 / 2 - x := by field_simp [ne_of_gt hx0]
-    linarith
-  have hm2 : (1 - x) * Real.log (1 / (2 * (1 - x))) ≤ 1 / 2 - (1 - x) := by
-    have := mul_le_mul_of_nonneg_left h2 (le_of_lt h1x)
-    have hsimp : (1 - x) * (1 / (2 * (1 - x)) - 1) = 1 / 2 - (1 - x) := by
-      field_simp [ne_of_gt h1x]
-    linarith
-  have hlog1 : Real.log (1 / (2 * x)) = -Real.log 2 - Real.log x := by
-    rw [one_div, Real.log_inv, Real.log_mul (by norm_num) (ne_of_gt hx0)]
-    ring
-  have hlog2 : Real.log (1 / (2 * (1 - x))) = -Real.log 2 - Real.log (1 - x) := by
-    rw [one_div, Real.log_inv, Real.log_mul (by norm_num) (ne_of_gt h1x)]
-    ring
-  rw [hlog1] at hm1
-  rw [hlog2] at hm2
-  linarith
-
-/-- **Section 3 Direct Split Argument (from Ukai `arXiv:2407.12324v1` Theorem 3.1):**
-Derives `ωE ≥ 1/2`, `σE ≤ 16 ε`, and `(1/2) log(1 / (16 ε)) - log 2 ≤ 4 S_w - 2 S_{2w}`
-from Ukai's effect bounds and binary relative-entropy data processing, then applies Fekete
-subadditivity to exclude `intervalOverlap ω N → 0` and prove uniform non-disjointness
-`2 √(1 - intervalOverlap ω N) < 2` (avoiding Ukai's separate later entropy estimate). -/
-theorem direct_split_non_disjoint_of_ukai (spec : SpinChainSpec)
-    (ukai : UkaiFactorizationInput spec)
-    (ω : InfiniteLineState spec.d) (hω : IsGroundState spec ω)
-    (huniq : HasUniqueGroundState spec) (hpos : 0 < bulkGap spec ω) :
-    ∃ c₀ : ℝ, 0 < c₀ ∧ ∃ N₀ : ℕ, ∀ N ≥ N₀,
-      c₀ ≤ intervalOverlap ω N ∧ 2 * Real.sqrt (1 - intervalOverlap ω N) < 2 := by
-  obtain ⟨C, c, hC, hc, hp_range, hS_nonneg, hS0, hS_sub, hUkai⟩ :=
-    ukai.factorization ω hω huniq hpos
-  -- Step 1: Prove by contradiction that `p_N = intervalOverlap ω N` is eventually bounded below.
-  have hpos_liminf : ∃ c₀ : ℝ, 0 < c₀ ∧ ∃ N₀ : ℕ, ∀ N ≥ N₀, c₀ ≤ intervalOverlap ω N := by
-    by_contra hno
-    push Not at hno
-    have hinf : ∀ ε : ℝ, 0 < ε → ∀ N₀ : ℕ, ∃ N ≥ N₀, intervalOverlap ω N < ε := fun ε hε N₀ =>
-      hno ε hε N₀
-    have hFek := subadditive_four_minus_two_little_o hS_nonneg hS0 hS_sub
-    have hFek_w : Tendsto (fun ℓ : ℕ =>
-        (4 * blockEntropy ω (3 * ℓ + spec.r) - 2 * blockEntropy ω (2 * (3 * ℓ + spec.r))) /
-          ((3 * ℓ + spec.r : ℕ) : ℝ)) atTop (nhds 0) :=
-      hFek.comp (tendsto_atTop_mono (fun ℓ => by omega : ∀ ℓ, ℓ ≤ 3 * ℓ + spec.r) tendsto_id)
-    have hc12 : 0 < c / 12 := by linarith
-    obtain ⟨L₁, hL₁⟩ := (Metric.tendsto_atTop.mp hFek_w) (c / 12) hc12
-    have hexp0 : Tendsto (fun ℓ : ℕ => C * Real.exp (-c * (ℓ : ℝ))) atTop (nhds 0) := by
-      have h1 : Tendsto (fun ℓ : ℕ => -c * (ℓ : ℝ)) atTop atBot := by
-        have hpos' : Tendsto (fun ℓ : ℕ => c * (ℓ : ℝ)) atTop atTop :=
-          Tendsto.const_mul_atTop hc tendsto_natCast_atTop_atTop
-        exact (tendsto_neg_atTop_atBot.comp hpos').congr (fun ℓ => by dsimp; ring)
-      simpa using (Real.tendsto_exp_atBot.comp h1).const_mul C
-    obtain ⟨L₂, hL₂⟩ := (Metric.tendsto_atTop.mp hexp0) (1 / 64) (by norm_num)
-    let K_const : ℝ := (1 / 2) * Real.log (16 * C) + Real.log 2 + (c / 12) * (spec.r : ℝ)
-    obtain ⟨L₃, hL₃⟩ := exists_nat_gt (K_const / (c / 4))
-    let ℓ : ℕ := max L₁ (max L₂ (max L₃ 1))
-    have hℓ1 : L₁ ≤ ℓ := le_max_left _ _
-    have hℓ2 : L₂ ≤ ℓ := le_trans (le_max_left _ _) (le_max_right _ _)
-    have hℓ3 : L₃ ≤ ℓ := le_trans (le_trans (le_max_left _ _) (le_max_right _ _)) (le_max_right _ _)
-    have hℓ_pos : 1 ≤ ℓ := le_trans (le_trans (le_max_right _ _) (le_max_right _ _)) (le_max_right _ _)
-    let ε := C * Real.exp (-c * (ℓ : ℝ))
-    have hε_pos : 0 < ε := mul_pos hC (Real.exp_pos _)
-    have hε_lt : ε < 1 / 64 := by
-      have h0 := hL₂ ℓ hℓ2
-      rw [Real.dist_eq, sub_zero, abs_of_nonneg (le_of_lt hε_pos)] at h0
-      exact h0
-    -- Obtain Ukai's effect expectations `ωE, σE ∈ [0, 1]` (handling endpoints cleanly!) and derive
-    -- `1/2 ≤ ωE`, `σE ≤ 16 * ε`, and `(1/2) * log(1 / (16 * ε)) - log 2 ≤ 4 S_w - 2 S_{2w}`!
-    obtain ⟨ωE, σE, hωE_nn, hωE_le1, hσE_nn, hσE_le1, hωE_lb, hσE_ub, hno0, _hno1, hdp_raw⟩ :=
-      hUkai ℓ hε_lt (hinf ε hε_pos)
-    have hωE_ge : (1 / 2 : ℝ) ≤ ωE := by
-      have hsq2 : Real.sqrt (2 * ε) < 1 / 5 := by
-        rw [Real.sqrt_lt' (by norm_num : (0 : ℝ) < 1 / 5)]
-        linarith
-      have hlb34 : (3 / 4 : ℝ) ≤ Real.sqrt ωE := by linarith
-      have hsq : (3 / 4 : ℝ) ^ 2 ≤ (Real.sqrt ωE) ^ 2 := by nlinarith
-      rw [Real.sq_sqrt hωE_nn] at hsq
-      linarith
-    have hωE0 : 0 < ωE := by linarith
-    have hσE_le : σE ≤ 16 * ε := by
-      have hsqe_lt : Real.sqrt ε < 1 / 8 := by
-        rw [Real.sqrt_lt' (by norm_num : (0 : ℝ) < 1 / 8)]
-        linarith
-      have hε_le_sq : ε ≤ Real.sqrt ε := by
-        have h1 : Real.sqrt ε * Real.sqrt ε = ε := Real.mul_self_sqrt (le_of_lt hε_pos)
-        nlinarith [Real.sqrt_nonneg ε]
-      have hub4 : Real.sqrt σE ≤ 4 * Real.sqrt ε := by linarith
-      have hsq : (Real.sqrt σE) ^ 2 ≤ (4 * Real.sqrt ε) ^ 2 := by
-        nlinarith [Real.sqrt_nonneg σE, Real.sqrt_nonneg ε]
-      rw [Real.sq_sqrt hσE_nn, mul_pow, Real.sq_sqrt (le_of_lt hε_pos)] at hsq
-      linarith
-    have hσE0 : 0 < σE := by
-      rcases lt_or_eq_of_le hσE_nn with hpos' | heq0
-      · exact hpos'
-      · exact absurd heq0.symm (hno0 hωE0)
-    have hσE1 : σE < 1 := by linarith
-    have hdp_in := hdp_raw hσE0 hσE1
-    have hlog_mono : Real.log (1 / (16 * ε)) ≤ Real.log (1 / σE) := by
-      refine Real.log_le_log (by positivity) ?_
-      exact one_div_le_one_div_of_le hσE0 hσE_le
-    have hlog_pos : 0 ≤ Real.log (1 / (16 * ε)) := by
-      refine Real.log_nonneg ?_
-      rw [le_div_iff₀ (by positivity)]
-      linarith
-    have hterm1 : (1 / 2 : ℝ) * Real.log (1 / (16 * ε)) ≤ ωE * Real.log (1 / σE) := by
-      calc
-        (1 / 2 : ℝ) * Real.log (1 / (16 * ε)) ≤ ωE * Real.log (1 / (16 * ε)) :=
-          mul_le_mul_of_nonneg_right hωE_ge hlog_pos
-        _ ≤ ωE * Real.log (1 / σE) := mul_le_mul_of_nonneg_left hlog_mono (le_of_lt hωE0)
-    have hdp : (1 / 2 : ℝ) * Real.log (1 / (16 * ε)) - Real.log 2 ≤
-        4 * blockEntropy ω (3 * ℓ + spec.r) - 2 * blockEntropy ω (2 * (3 * ℓ + spec.r)) := by
-      rcases lt_or_eq_of_le hωE_le1 with hωE1 | hωE_eq1
-      · have hne0 : ωE ≠ 0 := ne_of_gt hωE0
-        have hne1 : ωE ≠ 1 := ne_of_lt hωE1
-        rw [if_neg hne0, if_neg hne1] at hdp_in
-        have hsplit_log :
-            ωE * Real.log (ωE / σE) + (1 - ωE) * Real.log ((1 - ωE) / (1 - σE)) =
-              (ωE * Real.log ωE + (1 - ωE) * Real.log (1 - ωE)) +
-                ωE * Real.log (1 / σE) + (1 - ωE) * Real.log (1 / (1 - σE)) := by
-          rw [Real.log_div hne0 (ne_of_gt hσE0),
-            Real.log_div (ne_of_gt (sub_pos.mpr hωE1)) (ne_of_gt (sub_pos.mpr hσE1)),
-            one_div, Real.log_inv, one_div, Real.log_inv]
-          ring
-        have hbin := binary_entropy_lower hωE0 hωE1
-        have hterm2_nn : 0 ≤ (1 - ωE) * Real.log (1 / (1 - σE)) := by
-          refine mul_nonneg (le_of_lt (sub_pos.mpr hωE1)) (Real.log_nonneg ?_)
-          rw [le_div_iff₀ (sub_pos.mpr hσE1)]
-          linarith
-        linarith
-      · rw [hωE_eq1] at hdp_in hterm1
-        simp only [one_ne_zero, ↓reduceIte, one_mul, add_zero] at hdp_in hterm1
-        have hlog2_nn : 0 ≤ Real.log 2 := Real.log_nonneg (by norm_num)
-        linarith
-    -- Simplify `log(1 / (16 * ε)) = c * ℓ - log(16 * C)`:
-    have hlog_eq : Real.log (1 / (16 * ε)) = c * (ℓ : ℝ) - Real.log (16 * C) := by
-      have h16C : (16 * C) ≠ 0 := by positivity
-      have hexp_ne : Real.exp (-c * (ℓ : ℝ)) ≠ 0 := ne_of_gt (Real.exp_pos _)
-      rw [one_div, Real.log_inv]
-      change -Real.log (16 * (C * Real.exp (-c * (ℓ : ℝ)))) = _
-      rw [← mul_assoc, Real.log_mul h16C hexp_ne, Real.log_exp]
-      ring
-    rw [hlog_eq] at hdp
-    have hw_pos : (0 : ℝ) < ((3 * ℓ + spec.r : ℕ) : ℝ) := by
-      have : 0 < 3 * ℓ + spec.r := by omega
-      exact_mod_cast this
-    have hRHS_lt : (4 * blockEntropy ω (3 * ℓ + spec.r) - 2 * blockEntropy ω (2 * (3 * ℓ + spec.r))) /
-        ((3 * ℓ + spec.r : ℕ) : ℝ) < c / 12 := by
-      have h0 := hL₁ ℓ hℓ1
-      rw [Real.dist_eq, sub_zero] at h0
-      exact lt_of_le_of_lt (le_abs_self _) h0
-    have hRHS_bound :
-        4 * blockEntropy ω (3 * ℓ + spec.r) - 2 * blockEntropy ω (2 * (3 * ℓ + spec.r)) <
-          (c / 12) * ((3 * ℓ + spec.r : ℕ) : ℝ) :=
-      (div_lt_iff₀ hw_pos).mp hRHS_lt
-    have hℓ_gt : K_const < (c / 4) * (ℓ : ℝ) := by
-      have h1 : K_const / (c / 4) < (ℓ : ℝ) :=
-        lt_of_lt_of_le hL₃ (Nat.cast_le.mpr hℓ3)
-      have h2 := (div_lt_iff₀ (by linarith : (0 : ℝ) < c / 4)).mp h1
-      linarith
-    have hcast_w : ((3 * ℓ + spec.r : ℕ) : ℝ) = 3 * (ℓ : ℝ) + (spec.r : ℝ) := by
-      push_cast; ring
-    rw [hcast_w] at hRHS_bound
-    dsimp only [K_const] at hℓ_gt
-    linarith [hdp, hRHS_bound, hℓ_gt]
-  -- Step 2: Deduce `2 * sqrt(1 - intervalOverlap ω N) < 2` from `0 < c₀ ≤ intervalOverlap ω N ≤ 1`.
-  obtain ⟨c₀, hc₀, N₀, hN₀⟩ := hpos_liminf
-  refine ⟨c₀, hc₀, N₀, fun N hN => ?_⟩
-  have hlo := hN₀ N hN
-  have hhi := (hp_range N).2
-  refine ⟨hlo, ?_⟩
-  have hlt1 : 1 - intervalOverlap ω N < 1 := by linarith
-  have hsqrt_lt : Real.sqrt (1 - intervalOverlap ω N) < 1 := by
-    rw [Real.sqrt_lt' one_pos]
-    linarith
-  linarith
+/-! ## Section 3: Spectral distance convergence and twisted ring gaps
+`compact_uniform_infDist_convergence` proves compact-uniform convergence from two-sided spectral inclusions.
+`thm_3_1_pos_of_estimates` proves Theorem 3.1 for a positive gap from energy and spectral estimates for long rings.
+`thm_3_1_twisted_ring_convergence_zero_proof` proves Theorem 3.1 in the zero-gap case. -/
 
 /-- Compact-uniform convergence of 1-Lipschitz spectral distance functions from uniform
 two-sided spectral inclusions on `[0, 2R + 1]`. -/
@@ -415,13 +134,25 @@ theorem compact_uniform_infDist_convergence
     linarith
   exact abs_lt.mpr ⟨by linarith, by linarith⟩
 
-/-- Proof of **Theorem 3.1 (Positive-gap case)**: uniform twisted-ring spacing convergence,
-eventual odd-ring simplicity, and compact-uniform spectral distance convergence, via the
-direct Section 3 split argument from Ukai (`arXiv:2407.12324v1` Thm. 3.1). -/
-theorem thm_3_1_twisted_ring_convergence_pos_proof (spec : SpinChainSpec)
-    (ukai : UkaiFactorizationInput spec) (recon : ReconnectionBridgeInput spec)
-    (ω : InfiniteLineState spec.d) (hω : IsGroundState spec ω)
-    (huniq : HasUniqueGroundState spec) (hpos : 0 < bulkGap spec ω) :
+/-- Theorem 3.1 for a positive gap, from the energy and spectral estimates for long rings. -/
+theorem thm_3_1_pos_of_estimates (spec : SpinChainSpec)
+    (ω : InfiniteLineState spec.d) (hpos : 0 < bulkGap spec ω)
+    (hest : (∃ (c_shift : ℝ) (b_shift : (n : ℕ) → (hn : 1 ≤ n) → OnSiteSymmetry spec → ℝ),
+      c_shift = -c_shift ∧
+      (∀ ε > 0, ∃ N₀, ∀ n (hn : 1 ≤ n), N₀ ≤ n → ∀ g : OnSiteSymmetry spec, c_shift - ε ≤ b_shift n hn g) ∧
+      (∀ ε > 0, ∃ N₀, ∀ n (hn : 1 ≤ n), N₀ ≤ n → ∀ g : OnSiteSymmetry spec, b_shift n hn g ≤ c_shift + ε) ∧
+      (∀ ε > 0, ∃ N₀, ∀ n (hn : 1 ≤ n), N₀ ≤ n → ∀ g : OnSiteSymmetry spec,
+        b_shift n hn g + bulkGap spec ω ≤ ringGap spec n hn g + ε) ∧
+      (∀ ε > 0, ∃ N₀, ∀ n (hn : 1 ≤ n), N₀ ≤ n → ∀ g : OnSiteSymmetry spec,
+        ringGap spec n hn g ≤ bulkGap spec ω + ε) ∧
+      (∀ R > 0, ∀ ε > 0, ∃ N₀, ∀ n (hn : 1 ≤ n), N₀ ≤ n → ∀ g : OnSiteSymmetry spec,
+        ∀ lam ∈ ringShiftedSpectrum spec n hn g, lam ≤ R →
+          Metric.infDist lam (gnsSpectrum spec ω) < ε) ∧
+      (∀ lam ∈ gnsSpectrum spec ω, ∀ ε > 0, ∃ N₀, ∀ n (hn : 1 ≤ n), N₀ ≤ n →
+        ∀ g : OnSiteSymmetry spec,
+          Metric.infDist lam (ringShiftedSpectrum spec n hn g) < ε) ∧
+      (0 ∈ gnsSpectrum spec ω ∧ IsClosed (gnsSpectrum spec ω) ∧
+        ∀ lam ∈ gnsSpectrum spec ω, 0 ≤ lam))) :
     (∀ ε : ℝ, 0 < ε → ∃ N₀ : ℕ, ∀ (n : ℕ) (hn : 1 ≤ n), N₀ ≤ n →
       ∀ g : OnSiteSymmetry spec, |ringGap spec n hn g - bulkGap spec ω| < ε) ∧
     (∃ K₀ : ℕ, ∀ k : ℕ, K₀ ≤ k → ∀ g : OnSiteSymmetry spec,
@@ -430,10 +161,7 @@ theorem thm_3_1_twisted_ring_convergence_pos_proof (spec : SpinChainSpec)
       ∀ g : OnSiteSymmetry spec, ∀ x ∈ Set.Icc (0 : ℝ) R,
         |Metric.infDist x (ringShiftedSpectrum spec n hn g) -
           Metric.infDist x (gnsSpectrum spec ω)| < ε) := by
-  -- Step 1: Direct Section 3 split contradiction from Ukai Thm. 3.1.
-  have hsplit := direct_split_non_disjoint_of_ukai spec ukai ω hω huniq hpos
-  obtain ⟨c_shift, b_shift, hc_neg, hb_lo, hb_hi, hgram, hrev, hUpper, hLower, hS0, _hScl, hSnn⟩ :=
-    recon.reconnection_estimates ω hω huniq hpos hsplit
+  obtain ⟨c_shift, b_shift, hc_neg, hb_lo, hb_hi, hgram, hrev, hUpper, hLower, hS0, _hScl, hSnn⟩ := hest
   -- Step 2: `c_shift = -c_shift ⟹ c_shift = 0`.
   have hc0 : c_shift = 0 := by linarith
   -- Step 3: Uniform spacing convergence `γ_{n,g} → γ`.
@@ -511,9 +239,8 @@ theorem thm_3_1_twisted_ring_convergence_pos_proof (spec : SpinChainSpec)
     simpa [Sn, hn] using h0
   exact ⟨hconv, hodd, hdist⟩
 
-/-- Proof of **Theorem 3.1 (Zero-gap case)** — 100% UNCONDITIONAL (zero external inputs):
-uniform convergence of twisted ring spacings to zero under unique gapless ground state,
-proved directly from `Eq14_Compactness.zero_gap_variational_unconditional`. -/
+/-- **Theorem 3.1 for gap zero:** uniform convergence of twisted ring spacings to zero under unique gapless ground state,
+by `zero_gap_variational_unconditional`. -/
 theorem thm_3_1_twisted_ring_convergence_zero_proof (spec : SpinChainSpec)
     (ω : InfiniteLineState spec.d) (hω : IsGroundState spec ω)
     (huniq : HasUniqueGroundState spec) (hzero : bulkGap spec ω = 0) :

@@ -1,8 +1,8 @@
 -- Copyright (C) Dave Goel 2026--now. Licensed under the Apache License 2.0; see LICENSE.
 module
 
-public import UniqueGroundState1DSpectralGap.Proofs.Sec4_LiebRobinson
 public import UniqueGroundState1DSpectralGap.Proofs.Sec4_Filter
+public import UniqueGroundState1DSpectralGap.Proofs.Sec4_LiebRobinson
 public import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 
 @[expose] public section
@@ -15,14 +15,18 @@ open Filter Topology MeasureTheory
 /-! ## Section 4 (Part 4b): Matrix filter operators `F_s(A)`, `D_s(A)`, Eq. (8), and `[F_s(A), P_s] = 0`
 
 Builds on `Sec4_LiebRobinson` (Eq. (7) + spectral `heisenbergEvol`) and `Sec4_Filter`
-(`filterW`, `filterPrimW`, `filter_moment_bound`, `filterW_fourier_zero_of_abs_ge`, `filter_ibp_exp`):
-1. `filterOp h hH A` (`F_H(A)`) and `filterDerivOp h hH A` (`D_H(A)`): linearity, Hermiticity,
-   scalar action, and Lipschitz continuity in `H`.
-2. `filterOp_and_deriv_bounds`: `opNorm` and `L_{7,x}` bounds by `opNorm A * flowConstB M h`.
-3. `filterOp_eq_add_comm`: **Equation (8)** `F_H(A) = A + i [D_H(A), H]` directly from
+(`filterW`, `filterPrimW`, `filter_moment_bound`, `filterW_fourier_zero_of_abs_ge`, `filter_ibp_exp`).
+For `h > 0`:
+1. `filterOp h hH A` (`F_H(A)`) and `filterDerivOp h hH A` (`D_H(A)`): additivity, finite sums,
+   preservation of Hermiticity, and action on scalar multiples of the identity (both operators),
+   plus Lipschitz continuity in `H` for `filterDerivOp`.
+2. `filterOp_and_deriv_bounds`: given `h > 0`, `M ≥ 0`, `3 ≤ L`, positive site dimensions, a
+   Hamiltonian equal to a real scalar shift plus Hermitian nearest-neighbor edge terms of norm
+   `≤ M + 1`, and `A` supported on edge `x`, bounds `opNorm` and `L_{7,x}` by `opNorm A * flowConstB M h`.
+3. `filterOp_eq_add_comm`: **Equation (8)** `F_H(A) = A + i [D_H(A), H]` for `h > 0`, directly from
    `filter_ibp_exp` in the eigenbasis of `H`.
-4. `filterOp_comm_groundProj`: `[F_H(A), P₀] = 0` whenever `h < e₁ - e₀`, directly from
-   `filterW_fourier_zero_of_abs_ge`.
+4. `filterOp_comm_groundProj`: `[F_H(A), P₀] = 0` for `h > 0`, `2 ≤ Fintype.card ι`, and
+   `h < e₁ - e₀`, directly from `filterW_fourier_zero_of_abs_ge`.
 -/
 
 /-- Filtered operator `F_H(A) = ∫ w(t) τ_t(A) dt`. -/
@@ -219,7 +223,7 @@ theorem eigenbasis_entry_integral_heisenbergEvol {ι : Type*} [Fintype ι] [Deci
           (φ t : ℂ) * (Uᴴ * A * U) j k := by ring
     _ = _ := by rw [hexp]
 
-/-- **Equation (8) (Integration by parts):** `F_H(A) = A + i [D_H(A), H]`,
+/-- **Equation (8) (Integration by parts):** for `0 < h`, `F_H(A) = A + i [D_H(A), H]`,
 proved entrywise in the eigenbasis of `H` from `filter_ibp_exp`. -/
 theorem filterOp_eq_add_comm {ι : Type*} [Fintype ι] [DecidableEq ι]
     {h : ℝ} (hh : 0 < h) {H : Matrix ι ι ℂ} (hH : H.IsHermitian) (A : Matrix ι ι ℂ) :
@@ -522,7 +526,7 @@ noncomputable def groundProj {ι : Type*} [Fintype ι] [DecidableEq ι]
   fun σ τ => v0 σ * star (v0 τ)
 
 /-- **Fourier commutation with the ground projection:**
-if `h < e₁ - e₀`, then `filterOp h hH A` commutes with `groundProj hH`. -/
+for `0 < h`, `2 ≤ Fintype.card ι`, and `h < e₁ - e₀`, `filterOp h hH A` commutes with `groundProj hH`. -/
 theorem filterOp_comm_groundProj {ι : Type*} [Fintype ι] [DecidableEq ι]
     {h : ℝ} (hh : 0 < h) {H : Matrix ι ι ℂ} (hH : H.IsHermitian)
     (hcard : 2 ≤ Fintype.card ι)

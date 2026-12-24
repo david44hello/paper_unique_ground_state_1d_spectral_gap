@@ -1,11 +1,11 @@
 # A Unique Ground State Makes the 1D Quantum Spectral Gap Computable
 
-**Author:** Dave Goel ([ORCID: 0009-0008-7568-1943](https://orcid.org/0009-0008-7568-1943))
-**Release:** `v4` (December 22, 2026, 09:50 UTC). Footnote 2 corrected to name the steps argued in this paper that Lean does not check; problem lists named in Section 1. Theorems, proofs, and Lean 4 code unchanged. First version December 20, 2026, 21:43 UTC.
-**Preprint:** [Zenodo (`v4`): 10.5281/zenodo.25520790](https://doi.org/10.5281/zenodo.25520790) · [Latest version (Zenodo): 10.5281/zenodo.25464408](https://doi.org/10.5281/zenodo.25464408) · [MathPreprints: VLEDT.ULBUP](https://mathpreprints.org/VLEDT.ULBUP) · [Hexagon: 2612.05411](https://hexagonmath.org/2612.05411)
-**GitHub release tag:** [`v4`](https://github.com/david44hello/paper_unique_ground_state_1d_spectral_gap/tree/v4) · **Cryptographic timestamp proofs:** [`timestamps/` on `main`](https://github.com/david44hello/paper_unique_ground_state_1d_spectral_gap/tree/main/timestamps)
-
-[Read the `v4` paper](unique_ground_state_1d_spectral_gap_v4.pdf) · [`v4` LaTeX source](unique_ground_state_1d_spectral_gap_v4.tex)
+**Author:** Dave Goel ([ORCID 0009-0008-7568-1943](https://orcid.org/0009-0008-7568-1943))  
+**Version:** `v5` (2026-12-24)  
+**Permanent record:** https://mathpreprints.org/VLEDT.ULBUP  
+**Preprint (Zenodo, v5):** https://doi.org/10.5281/zenodo.25582074  
+**All versions (Zenodo):** https://doi.org/10.5281/zenodo.25464408  
+**Hexagon Math:** https://hexagonmath.org/2612.05411
 
 ## Abstract
 
@@ -13,22 +13,21 @@ We prove that the spectral gap of an infinite quantum spin chain is computable i
 
 ## Lean 4 Verification
 
-Lean 4 source: https://github.com/david44hello/paper_unique_ground_state_1d_spectral_gap/tree/v4/lean (checked with `lake comparator` using `nanoda` 0.4.32). 4 of 17 checked statements are proved unconditionally (Theorem 3.1 for zero gap, Theorem 4.1, the Section 5 identity between the first spacings of a ring and of its blocked double, and the Section 1 comparison with the gap of Xu and coauthors, with two example chains), and 13 (four statements for Theorem 1.1 covering the equivalence, the threshold, semidecidability, and computation of the gap, the Section 6 promise decision, Proposition 2.1, Theorem 3.1 for positive gap, Proposition 5.1, Theorem 5.2, Theorem 7.1, the Section 8 results on the spin-one chain, and two statements that derive inputs of the others) are proved from explicit hypotheses, namely direct inputs for the main statements (the coordinates of Li–Zou with the limit state ω of Section 2, its gap and defect bound, and the step that a ground state with finitely many expected defects equals ω, the truncated and rounded circuits of Li–Zou with the window estimates of Section 5, the factorization of Ukai with the entropy comparison of Lemma B.2, the Section 3 comparison of rings with the line, a decision procedure for real closed fields (Tarski–Seidenberg) with the correctness of the searches in Sections 6 and 7, and the OpenAI theorem on even rings for the spin-one chain) and, for the two deriving statements, narrower inputs from Li–Zou (including the block width chosen in Section 5), Ukai, and Matsui, computability of the decision procedure, standard theorems (exponential clustering, subadditivity and data processing for quantum entropy, uniqueness of cyclic representations, the spectral characterization of ground states, the Kaplansky density theorem, norm completeness of normal states, Stone's theorem, the spectral theorem, and existence of infinite-volume dynamics), and steps argued in this paper (the limit state, its subsequence, simple vacuum, and irreducible representation in Section 2 and Appendix A, the reversed circuits with their length bounds in Appendix D, irreducibility, translation invariance, and the factorization of distant correlations in Lemma B.1, the conditions for Ukai's theorem and on-site symmetries on half-chains in Lemma B.2, the local core in Lemma B.3, perturbed dynamics in Lemma B.4, and the insertion of a ring in Lemma B.7), all passed as theorem inputs (not formalized in Lean, and not custom Lean axioms).
+Lean 4 source: https://github.com/david44hello/paper_unique_ground_state_1d_spectral_gap/tree/v5/lean (checked with lake comparator using nanoda 0.4.32; registered on Palomar at https://palomar-registry.org/entry?id=PALOMAR-2026-12-24-000016&version=1). 20 of 35 checked statements are proved unconditionally (Theorem 3.1 for zero gap, the spectrum of K in Theorem 3.1, Theorem 4.1, the remarks of Section 1 on the gap of [15] and on the Ising chain, the spin rotations of Section 8, and 14 small lemmas that the definitions need), and 15 (seven statements for Theorem 1.1 with the lower bounds of Section 6, Proposition 2.1, Theorem 3.1 for positive gap, Proposition 5.1, Theorem 5.2, the promise problem of Section 6, two statements for Theorem 7.1, and the results of Section 8 on the spin-one chain) are proved from four cited theorems passed as theorem inputs (not formalized in Lean, and not custom Lean axioms): [13, Corollary 3.2 with Proposition 4.3], [7, Supplement, Theorems V.1 and VI.1] with two constants that come from the proof of Theorem V.1, the decision procedure of [11], and, for Section 8 only, [10, Theorem 1.1]. In Lean the gap is the infimum (1) throughout, and K is the self-adjoint operator with KXΩ = [H, X]Ω for local X. That this operator generates the time evolution, and that for zero gap its spectrum on the complement of Ω begins at zero, is not stated in Lean.
 
 ## Contents
 
-- `unique_ground_state_1d_spectral_gap_v4.pdf` — Preprint PDF (`v4`, 25 pages; MD5 `00388cf485225237407347e27414a419`)
-- `unique_ground_state_1d_spectral_gap_v4.tex` — Complete standalone LaTeX source (`v4`; MD5 `ab7a787347bec553672a8dc33aac443e`)
-- `lean/` — Lean 4 (`v4.35.0`) formalization (`17` compared statements: `4` unconditional, `13` from explicit theorem inputs)
-- `comparator/` — Sandboxed `lake comparator` challenge (`Challenge.lean`), configuration (`comparator.json`), and guide (`nanoda 0.4.32`)
-- `SHA256SUMS` — SHA-256 checksums for the `v4` release files (excluding `timestamps/`)
+- `paper/unique_ground_state_1d_spectral_gap_v5.pdf`: the paper (v5, 25 pages).
+- `paper/unique_ground_state_1d_spectral_gap_v5.tex`: its LaTeX source.
+- `lean/`: the Lean 4 formalization.
+- `SHA256SUMS`: checksums of the files.
 
-See [`lean/README.md`](lean/README.md) and [`comparator/README.md`](comparator/README.md) for instructions and statement cross-references.
+Earlier versions remain available at their tags.
 
 ## License
 
-- Manuscript (`unique_ground_state_1d_spectral_gap_v4.pdf`, `unique_ground_state_1d_spectral_gap_v4.tex`, and earlier `v1`, `v2`, and `v3` manuscript files): Copyright (C) Dave Goel 2026–present. All rights reserved.
-- Lean 4 formalization companion, comparator configuration, and repository documentation (`lean/`, `comparator/`, and root documentation): Copyright (C) Dave Goel 2026–present. Licensed under the Apache License, Version 2.0; see [`LICENSE`](LICENSE).
+- The paper (`paper/`): Copyright (C) Dave Goel 2026–now. All rights reserved.
+- The Lean 4 files and the documentation of this repository: Copyright (C) Dave Goel 2026–now. Apache License, Version 2.0.
 
 <!-- TIMESTAMP_PROOFS_START -->
 ## Cryptographic Timestamp Proofs

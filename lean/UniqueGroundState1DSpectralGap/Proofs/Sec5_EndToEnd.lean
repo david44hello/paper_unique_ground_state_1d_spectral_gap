@@ -10,36 +10,11 @@ namespace UniqueGroundState1DSpectralGap
 
 open scoped BigOperators Matrix ComplexOrder
 
-/-! ## Section 5 Complete End-to-End Pure-Mathlib Chain (TeX 950–1030)
-
-Connects `Sec5_SeamFreeAlignment` and `Sec5_UnroundedToRounded` end-to-end in **100% pure Mathlib**
-(zero external axioms, zero sorries) from Li–Zou's published (90) + VI.1 (156) inputs directly
-into ALL FOUR inequalities of `LiZouDisentanglingInput.truncated_periodic_circuits`:
-
-1. **Operator-norm chain from `spec.p` (`doubledInteraction_opNorm_bound`,
-   `computedUnroundedEdgeMatrix_opNorm_bound`, `vacuumFreeEdge_computedUnrounded_opNorm_bound`):**
-   From `((M_p : ℂ) • 1 ± spec.p).PosSemidef` (`0 ≤ M_p`), derives:
-   - `(((2 * M_p : ℝ) : ℂ) • 1 ± doubledInteraction spec).PosSemidef`,
-   - `(((4 * (circ.b : ℝ) * M_p : ℝ) : ℂ) • 1 ± computedUnroundedEdgeMatrix spec circ).PosSemidef`,
-   - `(((12 * (circ.b : ℝ) * M_p : ℝ) : ℂ) • 1 ± vacuumFreeEdge hD (computedUnroundedEdgeMatrix spec circ)).PosSemidef`
-     (via `vacuumFreeEdge_opNorm_le_three_mul`), giving `M₀ = 12 * b * M_p = O(s)` directly from `spec.p`.
-2. **Actual `K_win` compression & spectral/defect lower bounds
-   (`block_compression_gap_and_defect_bounds`):**
-   For `J := alignedWindowPad hdDbl w0 hw` on `L = b * Lblocks` doubled sites and any Hermitian
-   `K_L` killing `|0^L⟩` with microscopic defect bound `K_L ≥ κ N_L^{micro}` and ring gap bound
-   `K_L ≥ g₁ (1 - |0^L⟩⟨0^L|)`, proves on `K_win := K_L.submatrix J J`:
-   - `K_win σ |0^m⟩ = 0`,
-   - `((microDefectOp hdDbl L).submatrix J J - windowDefectOp hD m).PosSemidef`,
-   - `(1 - microVacProj hdDbl L).submatrix J J = windowNonVacProj hD m`,
-   - `((1 - θ) * g₁) ⟨ψ, R_m ψ⟩ + (θ * κ) ⟨ψ, N_m ψ⟩ ≤ ⟨ψ, K_win ψ⟩` for all `θ ∈ (0, 1)`.
-3. **End-to-End Theorem (`sec5_truncated_periodic_circuit_of_lizou_90_156` &
-   `sec5_truncated_periodic_circuit_of_lizou_90_156_dyadic`):**
-   Chains Parts 1 & 2, `Sec5_SeamFreeAlignment.seamFree_window_compression_4m10`,
-   `Sec5_UnroundedToRounded.eq13_compression_of_per_term_truncation`,
-   `Sec5_UnroundedToRounded.vacuumFreeEdge_opNorm_le_three_mul`, and
-   `Sec5_UnroundedToRounded.round_unrounded_circuit_of_eq13` into ONE theorem producing an actual
-   algebraic `PeriodicCircuit spec` satisfying ALL FOUR inequalities of
-   `LiZouDisentanglingInput.truncated_periodic_circuits`! -/
+/-! # Section 5: Circuit and spectral gap bounds
+Proves edge norm bounds and window gap and defect bounds in `block_compression_gap_and_defect_bounds`.
+Constructs algebraic circuits in `sec5_truncated_periodic_circuit_of_lizou_90_156`.
+Allows larger norm and error bounds in `sec5_truncated_periodic_circuit_of_lizou_90_156_dyadic`.
+-/
 
 /-! ### Part 0: Small `PosSemidef` and Unitary Matrix Helpers -/
 
@@ -169,7 +144,7 @@ theorem unroundedCircuitUnitaryOnRing_unitary {spec : SpinChainSpec}
 
 /-- **Part 1a (`doubledInteraction_opNorm_bound`):**
 If `‖spec.p‖ ≤ M_p` (as `PosSemidef` matrices `M_p • 1 ± spec.p ≥ 0`), then the doubled
-microscopic interaction `p_dbl = p ⊗ 1 + 1 ⊗ p̄` satisfies `‖p_dbl‖ ≤ 2 * M_p`! -/
+microscopic interaction `p_dbl = p ⊗ 1 + 1 ⊗ p̄` satisfies `‖p_dbl‖ ≤ 2 * M_p`. -/
 theorem doubledInteraction_opNorm_bound (spec : SpinChainSpec) {M_p : ℝ} (_hMp : 0 ≤ M_p)
     (hp_up : ((M_p : ℂ) • (1 : LocalObs spec.d spec.r) - spec.p).PosSemidef)
     (hp_lo : ((M_p : ℂ) • (1 : LocalObs spec.d spec.r) + spec.p).PosSemidef) :
@@ -354,7 +329,7 @@ private theorem embedOnRing_smul_e2e {d r n : ℕ} (hn : 0 < n) (x : Fin n)
 From `((M_p : ℂ) • 1 ± spec.p).PosSemidef` (`0 ≤ M_p`), the unrounded centered two-block edge
 matrix `a₀ = computedUnroundedEdgeMatrix spec circ` is Hermitian, satisfies `⟨00|a₀|00⟩ = 0`
 (`a₀ (fun _ => ⟨0, hD⟩) (fun _ => ⟨0, hD⟩) = 0`), and satisfies
-`(((4 * (circ.b : ℝ) * M_p : ℝ) : ℂ) • 1 ± a₀).PosSemidef`! -/
+`(((4 * (circ.b : ℝ) * M_p : ℝ) : ℂ) • 1 ± a₀).PosSemidef`. -/
 theorem computedUnroundedEdgeMatrix_opNorm_bound (spec : SpinChainSpec)
     (circ : UnroundedPeriodicCircuit spec) {M_p : ℝ} (hMp : 0 ≤ M_p)
     (hp_up : ((M_p : ℂ) • (1 : LocalObs spec.d spec.r) - spec.p).PosSemidef)
@@ -445,7 +420,7 @@ theorem computedUnroundedEdgeMatrix_opNorm_bound (spec : SpinChainSpec)
   have hraw_lo : (((2 * (circ.b : ℝ) * M_p : ℝ) : ℂ) • (1 : LocalObs D 2) + rawEdge).PosSemidef := by
     have h := hraw3b_lo.submatrix padTo3b
     simpa [rawEdge, Matrix.submatrix_add, Matrix.submatrix_smul, hsub1] using h
-  -- Bound `e00 = rawEdge vac2 vac2` via `hraw_up` and `hraw_lo` on `Pi.single vac2 1`!
+  -- Bound `e00 = rawEdge vac2 vac2` via `hraw_up` and `hraw_lo` on `Pi.single vac2 1`
   let vac2 : Fin 2 → Fin D := fun _ => ⟨0, hD⟩
   let e_vac : (Fin 2 → Fin D) → ℂ := Pi.single vac2 1
   have hv_dot : star e_vac ⬝ᵥ e_vac = 1 := by simp [e_vac, dotProduct, Pi.single_apply]
@@ -502,7 +477,7 @@ theorem computedUnroundedEdgeMatrix_opNorm_bound (spec : SpinChainSpec)
 /-- **Part 1c (`vacuumFreeEdge_computedUnrounded_opNorm_bound`):**
 Combining `computedUnroundedEdgeMatrix_opNorm_bound` (`4 * b * M_p`) with
 `Sec5_UnroundedToRounded.vacuumFreeEdge_opNorm_le_three_mul` (`‖j₀‖ ≤ 3 ‖a₀‖`) gives the
-exact `O(s)` bound `‖j₀‖ ≤ 12 * circ.b * M_p` directly from `spec.p`! -/
+exact `O(s)` bound `‖j₀‖ ≤ 12 * circ.b * M_p` directly from `spec.p`. -/
 theorem vacuumFreeEdge_computedUnrounded_opNorm_bound (spec : SpinChainSpec)
     (circ : UnroundedPeriodicCircuit spec) {M_p : ℝ} (hMp : 0 ≤ M_p)
     (hp_up : ((M_p : ℂ) • (1 : LocalObs spec.d spec.r) - spec.p).PosSemidef)
@@ -522,7 +497,7 @@ theorem vacuumFreeEdge_computedUnrounded_opNorm_bound (spec : SpinChainSpec)
 
 /-- Microscopic defect number operator `N_L^{micro}` on `L` sites of local dimension `dDbl`:
 diagonal matrix counting sites `k : Fin L` where `σ k ≠ ⟨0, hdDbl⟩`. -/
--- `microDefectOp`, `microVacProj` are defined in `Defs/ExternalInputs.lean`.
+-- The inverse encoding sends the zero index to the constant zero function.
 
 private theorem finFunctionFinEquiv_symm_zero_e2e {d b : ℕ} (hd : 0 < d) :
     (finFunctionFinEquiv (m := d) (n := b)).symm ⟨0, Nat.pow_pos hd⟩ = fun _ => ⟨0, hd⟩ := by
@@ -559,7 +534,7 @@ theorem one_sub_microVacProj_submatrix_alignedWindowPad {dDbl b Lblocks m : ℕ}
 
 /-- Every excited coarse-grained block in `σ : Fin m → Fin (dDbl ^ b)` contributes at least one
 excited microscopic site in `alignedWindowPad ... σ`, so
-`((microDefectOp hdDbl (b * Lblocks)).submatrix J J - windowDefectOp hD m).PosSemidef`! -/
+`((microDefectOp hdDbl (b * Lblocks)).submatrix J J - windowDefectOp hD m).PosSemidef`. -/
 theorem microDefectOp_submatrix_ge_windowDefectOp {dDbl b Lblocks m : ℕ}
     (hdDbl : 0 < dDbl) (w0 : ℕ) (hw : w0 + m ≤ Lblocks) :
     let hD : 0 < dDbl ^ b := Nat.pow_pos hdDbl
@@ -654,7 +629,7 @@ its aligned-window compression `K_win := K_L.submatrix J J` satisfies:
 2. `((microDefectOp hdDbl L).submatrix J J - windowDefectOp hD m).PosSemidef`;
 3. `(1 - microVacProj hdDbl L).submatrix J J = windowNonVacProj hD m`;
 4. For every `θ ∈ (0, 1)` and every `ψ` (with `ψ |0^m⟩ = 0`):
-   `((1 - θ) * g₁) ⟨ψ, R_m ψ⟩ + (θ * κ) ⟨ψ, N_m ψ⟩ ≤ ⟨ψ, K_win ψ⟩`! -/
+   `((1 - θ) * g₁) ⟨ψ, R_m ψ⟩ + (θ * κ) ⟨ψ, N_m ψ⟩ ≤ ⟨ψ, K_win ψ⟩`. -/
 theorem block_compression_gap_and_defect_bounds {dDbl b Lblocks m : ℕ}
     (hdDbl : 0 < dDbl) (w0 : ℕ) (hw : w0 + m ≤ Lblocks)
     (K_L : LocalObs dDbl (b * Lblocks))
@@ -746,10 +721,10 @@ theorem centered_ring_ham_eq_sum_centered {ι : Type*} [Fintype ι] [DecidableEq
 /-- **2-block seam-padding guarantee (`gate_arc_subset_twoBlockNeighborhood`):**
 With `2 ≤ w0` and `w0 + m + 2 ≤ Lblocks`, any gate `g` of length `g.len ≤ b` intersecting the
 1-block neighborhood `windowNeighborhood b Lblocks m w0 b = [(w0 - 1)*b, (w0 + m + 1)*b)` has its
-ENTIRE support arc contained inside the 2-block neighborhood
+entire support arc contained inside the 2-block neighborhood
 `windowNeighborhood b Lblocks m w0 (2 * b) = [(w0 - 2)*b, (w0 + m + 2)*b)`.
 Thus any exceptional seam gates supported strictly outside `[(w0 - 2)*b, (w0 + m + 2)*b)` have
-ZERO overlap with all gates checked by `AgreesOnRegion` on `windowNeighborhood b Lblocks m w0 b`! -/
+zero overlap with all gates checked by `AgreesOnRegion` on `windowNeighborhood b Lblocks m w0 b`. -/
 theorem gate_arc_subset_twoBlockNeighborhood {dDbl b Lblocks m w0 : ℕ}
     (hb : 1 ≤ b) (hw0_lo : 2 ≤ w0) (hw0_hi : w0 + m + 2 ≤ Lblocks)
     (g : RingGate dDbl (b * Lblocks)) (hglen : g.len ≤ b)
@@ -796,17 +771,9 @@ theorem gate_arc_subset_twoBlockNeighborhood {dDbl b Lblocks m w0 : ℕ}
     rw [hstep]
     have := i.isLt; constructor <;> omega
 
-/-- **MAIN END-TO-END SECTION 5 THEOREM (`sec5_truncated_periodic_circuit_of_lizou_90_156`):**
-Chains ALL FIVE pure-Mathlib components from Li–Zou (90) + VI.1 (156) directly into an actual
-algebraic `PeriodicCircuit spec` satisfying ALL FOUR inequalities of
-`LiZouDisentanglingInput.truncated_periodic_circuits` with `M₀ = 12 * circ₀.b * M_p` and
-`δ_s = 2 * η * L` (`L = circ₀.b * (4 * m + 10)`):
-1. `computedUnroundedEdgeMatrix_opNorm_bound` + `vacuumFreeEdge_opNorm_le_three_mul` (`‖j₀‖ ≤ 12 b M_p`);
-2. `block_compression_gap_and_defect_bounds` (compressing `K_L` to `K_win` on `alignedWindowPad`);
-3. `Sec5_SeamFreeAlignment.seamFree_window_compression_4m10` (`W_trunc = W_m(a₀)` on seam-free `V_layers`);
-4. `Sec5_UnroundedToRounded.eq13_compression_of_per_term_truncation` (`‖W_m(a₀) - K_win‖ ≤ 2 η L`);
-5. `Sec5_UnroundedToRounded.round_unrounded_circuit_of_eq13` (removing creation terms + Gram–Schmidt
-   algebraic unitary rounding to `PeriodicCircuit spec` with arbitrary slack `t > 0`)! -/
+/-- Constructs an algebraic periodic circuit satisfying the four stated inequalities.
+Uses an edge norm bound of 12 times the block width times the interaction bound.
+Allows positive rounding slack and a truncation error of twice the local error times the ring length. -/
 theorem sec5_truncated_periodic_circuit_of_lizou_90_156 (spec : SpinChainSpec)
     {M_p : ℝ} (hMp : 0 ≤ M_p)
     (hp_up : ((M_p : ℂ) • (1 : LocalObs spec.d spec.r) - spec.p).PosSemidef)
@@ -915,15 +882,13 @@ theorem sec5_truncated_periodic_circuit_of_lizou_90_156 (spec : SpinChainSpec)
         (windowOp hD₀ m hm (computedUnroundedEdgeMatrix spec circ₀) - K_win)) := by
       rw [hWtrunc_eq]; dsimp only [δ_s]; abel
     rwa [heq] at h
-  -- Step 5: Remove creation terms + Gram–Schmidt algebraic unitary rounding!
+  -- Step 5: Remove creation terms + Gram–Schmidt algebraic unitary rounding
   have hδ_nn : 0 ≤ δ_s := by dsimp only [δ_s]; positivity
   exact round_unrounded_circuit_of_eq13 spec circ₀ m hm hδ_nn ht K_win hK_vac
     hEq13_up hEq13_lo hj₀_up hj₀_lo hK_lower
 
-/-- **Monotonicity / Dyadic-Scale Corollary (`sec5_truncated_periodic_circuit_of_lizou_90_156_dyadic`):**
-Upgrades `M₀ = 12 * circ₀.b * M_p ≤ M_ub` (e.g. `C_M * s`) and `2 * η * L ≤ δ_ub`
-(e.g. `2 * C₁ * L_est * exp(-c₁ * s)`) to match ALL FOUR inequalities of
-`LiZouDisentanglingInput.truncated_periodic_circuits` verbatim! -/
+/-- Enlarges the norm and error bounds in `sec5_truncated_periodic_circuit_of_lizou_90_156`.
+Gives the same four inequalities with the new bounds, including at dyadic scales. -/
 theorem sec5_truncated_periodic_circuit_of_lizou_90_156_dyadic (spec : SpinChainSpec)
     {M_p : ℝ} (hMp : 0 ≤ M_p)
     (hp_up : ((M_p : ℂ) • (1 : LocalObs spec.d spec.r) - spec.p).PosSemidef)

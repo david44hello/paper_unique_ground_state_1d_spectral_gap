@@ -11,25 +11,24 @@ namespace UniqueGroundState1DSpectralGap
 
 /-! ## Complete Uniform Computable RCF Encoder Suite (`canonicalRCFEncoders`)
 
-Assembles ALL FOUR genuine `Primrec` (`Computable`) RCF syntax encoders into the single
-uniform suite `canonicalRCFEncoders : RCFEncoders`:
+Puts all four primitive recursive encoders together in `canonicalRCFEncoders : RCFEncoders`:
 1. `canonicalEncodeLower` (`Proofs/RCF_LowerEncoder.lean`, `primrec_encodeLowerCode`)
 2. `canonicalEncodeUpper` (`Proofs/RCF_UpperEncoders.lean`, `primrec_encodeUpperCode`)
 3. `canonicalEncodeThresholdUpper` (`Proofs/RCF_UpperEncoders.lean`, `primrec_encodeThresholdUpperCode`)
 4. `canonicalEncodeThresholdLower` (`Proofs/RCF_ThresholdLowerEncoder.lean`, `primrec_encodeThresholdLowerCode`)
 
-Proves **in pure Mathlib (0 external physics inputs, standard 3 axioms only)**:
-- `isComputable_canonicalRCFEncoders : IsComputableRCFEncoders canonicalRCFEncoders` (unconditionally)
-- **5/7 fields of `UniformRCFRealization canonicalRCFEncoders rcf` given an `RCFDecider` (without any physics hypotheses):**
+This file proves:
+- `isComputable_canonicalRCFEncoders : IsComputableRCFEncoders canonicalRCFEncoders`
+- five of the seven fields of `UniformRCFRealization canonicalRCFEncoders rcf` for any `rcf : RCFDecider`:
   `lower_iff`, `upper_sound`, `upper_complete`, `threshold_upper_sound`, `threshold_upper_complete`
 - `canonical_realization_of_threshold_lower`: reduces the entire `UniformRCFRealization`
-  obligation (and hence `app_2_effective_uniform_rcf_realization`) solely to the Section 7
-  infinite-volume GNS/Matsui sewing witness and reverse-shift identification (`threshold_lower_witness`
-  and `threshold_lower_complete`, where `Sec7_ThresholdLowerComplete.lean` already supplies the
-  unconditional finite soundness extraction, second-coordinate forward bound, two-copy
-  compactness, purity from face property, and completeness from any local sewing witness). -/
+  to the two fields of Section 7,
+  `threshold_lower_witness` and `threshold_lower_complete` (where `Sec7_ThresholdLowerComplete.lean`
+  supplies finite soundness extraction, second-coordinate forward bound, two-copy compactness,
+  purity from face property, and completeness given `rcf : RCFDecider`, a valid name, unique pure
+  ground state, `0 < l < q`, and a local sewing witness). -/
 
-/-- The single concrete, uniform, Turing-computable RCF encoder suite covering all four
+/-- The single concrete, uniform, computable RCF encoder suite covering all four
 finite-query tests of Sections 5–7. -/
 def canonicalRCFEncoders : RCFEncoders where
   encodeLower := canonicalEncodeLower
@@ -37,7 +36,7 @@ def canonicalRCFEncoders : RCFEncoders where
   encodeThresholdUpper := canonicalEncodeThresholdUpper
   encodeThresholdLower := canonicalEncodeThresholdLower
 
-/-- **100% Unconditional Pure-Mathlib Turing Computability of ALL FOUR RCF Encoders:**
+/-- **All four encoders are computable.**
 Every encoder in `canonicalRCFEncoders` is primitive recursive (`Primrec.to_comp`). -/
 theorem isComputable_canonicalRCFEncoders :
     IsComputableRCFEncoders canonicalRCFEncoders :=
@@ -48,7 +47,7 @@ theorem isComputable_canonicalRCFEncoders :
    ⟨encodeThresholdLowerCode, primrec_encodeThresholdLowerCode.to_comp,
      codeRCFFormula_canonicalEncodeThresholdLower⟩⟩
 
-/-- Field 1/7 of `UniformRCFRealization` — pure Mathlib given `rcf : RCFDecider` (no physics hypotheses). -/
+/-- Field 1 of 7 of `UniformRCFRealization`. -/
 theorem canonical_realization_lower_iff (rcf : RCFDecider)
     (spec : SpinChainSpec) (name : EntryName spec.d spec.r) (hname : NamesInteraction spec name)
     (h : ℚ) (hh : 0 < h) :
@@ -56,7 +55,7 @@ theorem canonical_realization_lower_iff (rcf : RCFDecider)
       HasFiniteCertificate spec h :=
   canonical_lower_iff rcf spec name hname h hh
 
-/-- Field 2/7 of `UniformRCFRealization` — pure Mathlib given `rcf : RCFDecider` (no physics hypotheses). -/
+/-- Field 2 of 7 of `UniformRCFRealization`. -/
 theorem canonical_realization_upper_sound (rcf : RCFDecider)
     (spec : SpinChainSpec) (name : EntryName spec.d spec.r) (hname : NamesInteraction spec name)
     (ω : InfiniteLineState spec.d) (hω : IsGroundState spec ω)
@@ -65,7 +64,7 @@ theorem canonical_realization_upper_sound (rcf : RCFDecider)
     bulkGap spec ω < (u : ℝ) :=
   canonical_upper_sound rcf spec name hname ω hω u hu m hacc
 
-/-- Field 3/7 of `UniformRCFRealization` — pure Mathlib given `rcf : RCFDecider` (no physics hypotheses). -/
+/-- Field 3 of 7 of `UniformRCFRealization`. -/
 theorem canonical_realization_upper_complete (rcf : RCFDecider)
     (spec : SpinChainSpec) (name : EntryName spec.d spec.r) (hname : NamesInteraction spec name)
     (ω : InfiniteLineState spec.d) (hω : IsGroundState spec ω) (huniq : HasUniqueGroundState spec)
@@ -73,7 +72,7 @@ theorem canonical_realization_upper_complete (rcf : RCFDecider)
     ∃ m : ℕ, (buildUniformAlgorithms canonicalRCFEncoders rcf).upperTest spec.d spec.r (name.box m) u m = true :=
   canonical_upper_complete rcf spec name hname ω hω huniq u hgap
 
-/-- Field 4/7 of `UniformRCFRealization` — pure Mathlib given `rcf : RCFDecider` (no physics hypotheses). -/
+/-- Field 4 of 7 of `UniformRCFRealization`. -/
 theorem canonical_realization_threshold_upper_sound (rcf : RCFDecider)
     (spec : SpinChainSpec) (name : EntryName spec.d spec.r) (hname : NamesInteraction spec name)
     (u : ℚ) (s m₁ : ℕ)
@@ -82,7 +81,7 @@ theorem canonical_realization_threshold_upper_sound (rcf : RCFDecider)
     ringGap spec n hn g < (u : ℝ) :=
   canonical_threshold_upper_sound rcf spec name hname u s m₁ hacc n hn hsize g
 
-/-- Field 5/7 of `UniformRCFRealization` — pure Mathlib given `rcf : RCFDecider` (no physics hypotheses). -/
+/-- Field 5 of 7 of `UniformRCFRealization`. -/
 theorem canonical_realization_threshold_upper_complete (rcf : RCFDecider)
     (spec : SpinChainSpec) (name : EntryName spec.d spec.r) (hname : NamesInteraction spec name)
     (ω : InfiniteLineState spec.d) (hω : IsGroundState spec ω) (huniq : HasUniqueGroundState spec)
@@ -91,7 +90,7 @@ theorem canonical_realization_threshold_upper_complete (rcf : RCFDecider)
   canonical_threshold_upper_complete rcf spec name hname ω hω huniq u hgap
 
 /-- Complete assembly of `UniformRCFRealization canonicalRCFEncoders rcf`:
-5/7 fields are discharged in pure Mathlib given `rcf : RCFDecider` (no physics hypotheses);
+Five of the seven fields hold for any `rcf : RCFDecider`;
 only the Section 7 lower-threshold GNS/Matsui sewing witness and reverse-shift bridge remain. -/
 theorem canonical_realization_of_threshold_lower (rcf : RCFDecider)
     (hth_lo_wit : ∀ (spec : SpinChainSpec) (name : EntryName spec.d spec.r),

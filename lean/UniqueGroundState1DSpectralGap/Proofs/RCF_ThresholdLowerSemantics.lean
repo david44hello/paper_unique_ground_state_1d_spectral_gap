@@ -10,7 +10,7 @@ namespace UniqueGroundState1DSpectralGap
 open scoped BigOperators Matrix ComplexOrder
 open Filter Topology
 
-/-! ## Exact Tarski Semantics & Pure-Mathlib Completeness of `canonicalEncodeThresholdLower`
+/-! ## Truth of the formulas of `canonicalEncodeThresholdLower`
 
 1. Exact semantic equivalence lemmas for all Section 7 code-level matrix/Choi/two-copy builders
    (`cTwoCopyLeftMarg`, `cTwoCopyRightMarg`, `cEmbedTwoWindow`, `cMeetingHamOnI`,
@@ -46,12 +46,6 @@ def rowMajorEquiv (N₁ N₂ : ℕ) (hN₂ : 0 < N₂) : (Fin N₁ × Fin N₂) 
 
 @[simp] theorem rowMajorEquiv_val {N₁ N₂ : ℕ} (hN₂ : 0 < N₂) (p : Fin N₁ × Fin N₂) :
     (rowMajorEquiv N₁ N₂ hN₂ p).val = p.1.val * N₂ + p.2.val := rfl
-
-@[simp] theorem rowMajorEquiv_symm_fst_val {N₁ N₂ : ℕ} (hN₂ : 0 < N₂) (idx : Fin (N₁ * N₂)) :
-    ((rowMajorEquiv N₁ N₂ hN₂).symm idx).1.val = idx.val / N₂ := rfl
-
-@[simp] theorem rowMajorEquiv_symm_snd_val {N₁ N₂ : ℕ} (hN₂ : 0 < N₂) (idx : Fin (N₁ * N₂)) :
-    ((rowMajorEquiv N₁ N₂ hN₂).symm idx).2.val = idx.val % N₂ := rfl
 
 /-- Two-copy configuration equivalence `((Fin len → Fin d) × (Fin len → Fin d)) ≃ Fin (d^len * d^len)`. -/
 def twoCopyConfigEquiv (d len : ℕ) (hd : 0 < d) :
@@ -1025,17 +1019,6 @@ theorem holdsCode_cSatisfiesEq14Zero {d r m dep : ℕ} (hd : 0 < d) (hr : 1 ≤ 
 
 /-! ### Part 3: Exact Tarski Semantics of `canonicalEncodeThresholdLower` -/
 
-theorem canonicalEncodeThresholdLower_fst_eq {d r : ℕ} {boxes : FiniteBoxTable d r}
-    {l q : ℚ} {t m₂ : ℕ} {φ : RCFFormula}
-    (h : canonicalEncodeThresholdLower d r boxes l q t = some (m₂, φ)) :
-    m₂ = (Nat.unpair t).2 := by
-  unfold canonicalEncodeThresholdLower encodeThresholdLowerCode at h
-  dsimp only at h
-  split_ifs at h
-  · simp only [Option.map_some, Option.some.injEq, Prod.mk.injEq] at h
-    exact h.1.symm
-  · simp at h
-
 private theorem evalTerm_cScaledSubDiag_posDef_iff {s1 s2 : ℕ} {M : ℕ → ℕ → CxCode}
     (env : ℕ → ℝ) (A : Matrix (Fin 2) (Fin 2) ℂ)
     (hM : ∀ i j : Fin 2, evalCx env (M i.val j.val) = A i j)
@@ -1120,8 +1103,8 @@ private theorem flat_bound_le {base N M : ℕ} (hM : base + 2 * (N * N) ≤ M) (
 set_option maxHeartbeats 1200000 in
 /-- **Exact Tarski semantics of `canonicalEncodeThresholdLower`:**
 accepts at stage `t` (with `(k, m) = Nat.unpair t`) iff `2 ≤ d ∧ 1 ≤ r ∧ r < m ∧ k ≤ m ∧ 0 < l < q`
-and there exists a single two-window local witness `X : TwoCopyObs d (2k + 1)` that passes BOTH
-the `AdmissibleEta` scalar tests AND the `(α, C_ν)` `2×2` `PosDef` tests for EVERY Hermitian
+and there exists a single two-window local witness `X : TwoCopyObs d (2k + 1)` that passes both
+the `AdmissibleEta` scalar tests and the `(α, C_ν)` `2×2` `PosDef` tests for every Hermitian
 `pHat ∈ boxes` with explicit rational thresholds `(tlParamA l q, tlParamC l q, tlParamE l q)`. -/
 theorem canonicalEncodeThresholdLower_holds_iff (d r : ℕ) (boxes : FiniteBoxTable d r)
     (l q : ℚ) (t : ℕ) :
@@ -1177,7 +1160,7 @@ theorem canonicalEncodeThresholdLower_holds_iff (d r : ℕ) (boxes : FiniteBoxTa
       · rintro ⟨_, _, ⟨rfl, rfl⟩, h⟩; exact h
       · intro h; exact ⟨m, _, ⟨rfl, rfl⟩, h⟩
     rw [hiff_ex]
-    -- Prove equivalence with the inner mathematical statement once the guard is unpacked!
+    -- Prove equivalence with the inner mathematical statement once the guard is unpacked
     suffices hcore :
         holdsCode (fun _ => 0) (encodeThresholdLowerBody d r (codeBoxTable d r boxes) (codeRat l) (codeRat q) k m) ↔
         ∃ X : TwoCopyObs d (2 * k + 1),
@@ -1832,7 +1815,7 @@ theorem canonicalEncodeThresholdLower_holds_iff (d r : ℕ) (boxes : FiniteBoxTa
             rw [evalCx_unpackMatVec (base := depA) vnu (prependVec va env2) p q]
             simp [C_ν]
           exact (hnu_body va vnu α C_ν hA_ev hNu_ev).mpr (fun ⟨h1, h2, h3⟩ => hall α C_ν h1 h2 h3)
-    -- Assemble the outer `∃ X, ∀ pHat` quantifiers using `hbody_iff`!
+    -- Assemble the outer `∃ X, ∀ pHat` quantifiers using `hbody_iff`
     let eK := twoCopyConfigEquiv d (2 * k + 1) hd0
     unfold encodeThresholdLowerBody
     dsimp only

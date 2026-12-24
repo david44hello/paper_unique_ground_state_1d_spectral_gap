@@ -11,24 +11,25 @@ namespace UniqueGroundState1DSpectralGap
 open scoped BigOperators Matrix ComplexOrder
 open Filter Topology
 
-/-! ## Unconditional Pure-Mathlib Computable Section 7 Threshold-Lower RCF Encoder
+/-! ## The computable encoder of the lower test of Section 7
 
 Defines the 4th concrete, primitive-recursive (`Primrec`, hence `Computable`) RCF encoder
 `encodeThresholdLowerCode` / `canonicalEncodeThresholdLower` implementing the exact Section 7
-two-window sewing test (TeX lines 1138–1240):
+two-window sewing test:
 - Decodes `(k, m) := Nat.unpair t`, checks `2 ≤ d ∧ 1 ≤ r ∧ r < m ∧ k ≤ m ∧ 0 < l ∧ l < q`;
-- Uses explicit rational parameters `a = (3q + l) / (4q) ∈ (0, 1)`, `c = (q + 3l) / (4l) > 1`,
-  `e = (q - l) / 8 > 0` satisfying `c * l + 2 * e < a * q` unconditionally;
+- For `0 < l < q` (`tlParam_bounds`), uses rational parameters `a = (3q + l) / (4q) ∈ (0, 1)`,
+  `c = (q + 3l) / (4l) > 1`, `e = (q - l) / 8 > 0` satisfying `c * l + 2 * e < a * q`;
 - Encodes `∃ X ∈ TwoCopyObs d (2k + 1), ∀ pHat ∈ boxes (Hermitian)`:
   1. `∀ η, AdmissibleEta pHat η → a^2 < η(Xe^* Xe).re < c^2 ∧ η(Z^* Z).re < e^2`;
   2. `∀ α C_ν, IsDensityMatrix α → SatisfiesEq14 pHat α 0 → AdmissibleNu pHat l C_ν →`
      `(stateTensorChoi α C_ν (Xe^* Xe) - a^2 I).PosDef ∧`
      `(c^2 I - stateTensorChoi α C_ν (Xe^* Xe)).PosDef ∧`
      `(e^2 I - stateTensorChoi α C_ν (Z^* Z)).PosDef`.
-Proves **100% unconditionally in pure Mathlib (zero external inputs)**:
-- `encodeThresholdLowerCode_valid` & `codeRCFFormula_canonicalEncodeThresholdLower`;
-- `canonicalEncodeThresholdLower_holds_iff` (exact Tarski semantics equivalence);
-- `primrec_encodeThresholdLowerCode` (genuine Turing computability). -/
+This file proves:
+- `encodeThresholdLowerBody_valid` & `codeRCFFormula_canonicalEncodeThresholdLower`;
+- `primrec_encodeThresholdLowerCode` (computability; the exact Tarski semantics
+  equivalence `canonicalEncodeThresholdLower_holds_iff` is proved in
+  `Proofs/RCF_ThresholdLowerSemantics.lean`). -/
 
 /-! ### Part 1: Rational `<` check, explicit `(a, c, e)` parameters, `2×2` Sylvester `PosDef`, and base-`d` lemmas -/
 
@@ -467,7 +468,7 @@ theorem finFunctionFinEquiv_crossSlice {d r lenI start L_len : ℕ} (hd : 0 < d)
 
 /-! ### Part 2: Concrete Code-Level Builders for Section 7 (`encodeThresholdLowerCode`) -/
 
-/-- Partial trace over copy 2 (`twoCopyLeftMarginal`) in base-`NI` two-copy coordinates. -/
+/-- First-copy marginal (`twoCopyLeftMarginal`, summing over the second index) in base-`NI` two-copy coordinates. -/
 def cTwoCopyLeftMarg (NI : ℕ) (eta : ℕ → ℕ → CxCode) (a b : ℕ) : CxCode :=
   cxSumList ((List.range NI).map (fun c => eta (a * NI + c) (b * NI + c)))
 
@@ -1000,7 +1001,7 @@ theorem codeRCFFormula_canonicalEncodeThresholdLower (d r : ℕ) (boxes : Finite
     exact encodeThresholdLowerBody_valid d r boxes l q (Nat.unpair t).1 (Nat.unpair t).2
   · rfl
 
-/-! ### Part 4: Genuine Turing computability (`Primrec`, hence `Computable`) of `encodeThresholdLowerCode` -/
+/-! ### Part 4: Computability (`Primrec`, hence `Computable`) of `encodeThresholdLowerCode` -/
 
 theorem primrec_cTwoCopyLeftMarg {α : Type*} [Primcodable α]
     {fNI : α → ℕ} {fEta : α → ℕ → ℕ → CxCode}
@@ -2047,7 +2048,7 @@ private theorem encodeTLPacked_packTLInp (x : (((((ℕ × ℕ) × List ℕ) × �
   simp only [hD, hR, hL, hQ, hK, hM]
   rfl
 
-/-- **Genuine Turing computability (`Primrec`, hence `Computable`) of `encodeThresholdLowerCode`!** -/
+/-- **Computability (`Primrec`, hence `Computable`) of `encodeThresholdLowerCode`.** -/
 theorem primrec_encodeThresholdLowerCode : Primrec encodeThresholdLowerCode :=
   (primrec_encodeTLPacked.comp primrec_packTLInp).of_eq encodeTLPacked_packTLInp
 

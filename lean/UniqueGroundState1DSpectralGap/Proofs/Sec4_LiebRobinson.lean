@@ -3,10 +3,10 @@ module
 
 public import UniqueGroundState1DSpectralGap.Proofs.Sec4_Spectral
 public import Mathlib.Analysis.CStarAlgebra.Matrix
-public import Mathlib.Analysis.Calculus.Deriv.Mul
 public import Mathlib.Analysis.Calculus.Deriv.MeanValue
-public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
+public import Mathlib.Analysis.Calculus.Deriv.Mul
 public import Mathlib.Analysis.Complex.ExponentialBounds
+public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 
 @[expose] public section
@@ -21,11 +21,12 @@ open Filter Topology MeasureTheory
 Proves completely from first principles:
 1. Ring distance `ringDist L x y`, balls `ringBall L x r`, `|B_r(x)| ≤ 2r + 1`.
 2. Support predicate `IsSupportedOn D Z A`, disjoint-support commutation, preservation under
-   `traceOutSite` / `traceOutList`, and the commutator bound
-   `opNorm (A * T - T * A) ≤ 2 * opNorm T * ∑ y ∈ Z, siteCommNorm D y A`.
-3. Integral Gronwall inequality and the unified weighted `siteCommNorm` propagation bound
-   for any `C¹` unitary evolution `Y' = i K(t) Y`, `Y(0) = 1`.
-4. Heisenberg evolution `heisenbergUnitary H t = exp(i t H)` and **Equation (7)**:
+   `traceOutSite` / `traceOutList`, and for `IsSupportedOn D Z T` the commutator bound
+   `opNorm (A * T - T * A) ≤ 2 * opNorm T * ∑ y ∈ Z, siteCommNorm D y A` (`opNorm_comm_le_of_isSupportedOn`).
+3. Integral Gronwall inequality and `weighted_siteCommNorm_propagation` for a `C¹` unitary `Y' = i K(t) Y`, `Y(0) = 1`
+   whose generator `K(t)` is a real scalar plus continuous Hermitian supported terms under the weighted bound.
+4. Heisenberg evolution `heisenbergUnitary H t = exp(i t H)` and **Equation (7)**
+   (for `A` supported on edge `x` and Hermitian nearest-neighbor edge terms of norm `≤ J`):
    `L_{7,x}(τ_t(A)) ≤ 2 * 10^7 * (1 + 48 J |t|)^8 * opNorm A`.
 -/
 

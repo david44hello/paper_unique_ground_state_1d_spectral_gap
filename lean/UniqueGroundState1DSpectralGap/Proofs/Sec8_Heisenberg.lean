@@ -1,7 +1,7 @@
 -- Copyright (C) Dave Goel 2026--now. Licensed under the Apache License 2.0; see LICENSE.
 module
 
-public import UniqueGroundState1DSpectralGap.Defs.CitedInputs
+public import UniqueGroundState1DSpectralGap.Defs.Windows
 public import Mathlib.Analysis.Complex.Norm
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 
@@ -12,25 +12,14 @@ namespace UniqueGroundState1DSpectralGap
 open scoped BigOperators Matrix ComplexOrder
 open Filter Topology
 
-/-! ## Section 8: Concrete spin-one Heisenberg antiferromagnet
-
-Verifies unconditionally on the concrete `spinOneHeisenberg : SpinChainSpec` (`d = 3`, `r = 2`,
-standard spin-1 weight basis `{|1⟩, |0⟩, |-1⟩}`):
-1. `S^x² + S^y² + S^z² = 2 I₃`.
-2. Every entry of `p = ∑_{a=1}^3 S^a ⊗ S^a` equals the exact integer `spinOneHeisenbergIntEntry σ τ`,
-   hence `NamesInteraction spinOneHeisenberg spinOneHeisenbergName` (independent of any algorithm).
-3. Every spin-1 rotation `U` (`IsSpinOneRotation U`) preserves `spinOneHeisenberg.p` and
-   therefore defines an `OnSiteSymmetry spinOneHeisenberg`.
-4. `0 < Real.log 20 / 784`.
-5. Full application of Proposition 2.1 (`b = 2`), Theorem 3.1, Theorem 1.1, and Theorem 7.1
-   given OpenAI Theorem 1.1 (`OpenAISpinOneEvenRingInput`). -/
+/-! This file proves spin-one Heisenberg identities, rotation symmetry, and positivity of (log 20) / 784.
+`spinOne_casimir_eq_two` gives the spin normalization.
+`spinOneHeisenbergP_eq_int` gives exact integer entries.
+`spinOneHeisenberg_namesInteraction` certifies rational entry names.
+`spinOne_rotation_preserves_heisenberg` proves invariance under spin-one rotations. -/
 
 private theorem sqrt_two_sq_complex : ((Real.sqrt 2 : ℝ) : ℂ) ^ 2 = (2 : ℂ) := by
   rw [← Complex.ofReal_pow, Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 2)]
-  norm_num
-
-private theorem inv_sqrt_two_sq_complex : (((Real.sqrt 2 : ℝ)⁻¹ : ℝ) : ℂ) ^ 2 = (1 / 2 : ℂ) := by
-  rw [← Complex.ofReal_pow, inv_pow, Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 2)]
   norm_num
 
 /-- Normalization `∑_{a=1}^3 (S^a)^2 = 2 I₃` in the standard spin-1 weight basis. -/
@@ -226,96 +215,9 @@ theorem spinOne_rotation_preserves_heisenberg (U : Matrix (Fin 3) (Fin 3) ℂ)
           simp_rw [horth]
           simp
 
-/-- Positivity of the OpenAI Theorem 1.1 lower bound `(log 20) / 784 > 0`. -/
+/-- The number `(log 20) / 784` is positive. -/
 theorem log_twenty_div_784_pos : 0 < Real.log 20 / 784 := by
   have hlog : 0 < Real.log 20 := Real.log_pos (by norm_num : (1 : ℝ) < 20)
   linarith
-
-/-- Proof of **Section 8 (Spin-One Heisenberg Antiferromagnet)** given Proposition 2.1,
-Theorem 3.1 (pos), Theorem 1.1 (computable), and Theorem 7.1. -/
-theorem thm_8_1_spin_one_heisenberg_of
-    (hProp21 : ∀ (spec : SpinChainSpec) (_liZou : LiZouDisentanglingInput spec)
-      (b : ℕ) (_hb : 1 ≤ b) (δ : ℝ) (_hδ : 0 < δ),
-      (∃ N₀ : ℕ, ∀ (n : ℕ) (hn : 1 ≤ b * n), N₀ ≤ n → δ ≤ ringUntwistedGap spec (b * n) hn) →
-      ∃ ω : InfiniteLineState spec.d,
-        IsGroundState spec ω ∧ HasUniqueGroundState spec ∧ δ ≤ bulkGap spec ω)
-    (hThm31 : ∀ (spec : SpinChainSpec) (_ukai : UkaiFactorizationInput spec)
-      (_recon : ReconnectionBridgeInput spec) (ω : InfiniteLineState spec.d),
-      IsGroundState spec ω → HasUniqueGroundState spec → 0 < bulkGap spec ω →
-      (∀ ε : ℝ, 0 < ε → ∃ N₀ : ℕ, ∀ (n : ℕ) (hn : 1 ≤ n), N₀ ≤ n →
-        ∀ g : OnSiteSymmetry spec, |ringGap spec n hn g - bulkGap spec ω| < ε) ∧
-      (∃ K₀ : ℕ, ∀ k : ℕ, K₀ ≤ k → ∀ g : OnSiteSymmetry spec,
-        0 < ringGap spec (2 * k + 1) (Nat.succ_le_succ (Nat.zero_le (2 * k))) g))
-    (hComp : ∀ (enc : RCFEncoders) (rcf : RCFDecider),
-      UniformRCFRealization enc rcf →
-      let alg := buildUniformAlgorithms enc rcf
-      ∀ (spec : SpinChainSpec) (_bg : ChainBackgroundInputs spec)
-        (name : EntryName spec.d spec.r),
-        NamesInteraction spec name →
-        ∀ (ω : InfiniteLineState spec.d),
-          IsGroundState spec ω → HasUniqueGroundState spec →
-          ∀ (δ : ℚ), 0 < δ →
-            (∃ t : ℕ, ∃ q : ℚ, alg.computeGapStep spec.d spec.r name δ t = some q) ∧
-            (∀ t : ℕ, ∀ q : ℚ, alg.computeGapStep spec.d spec.r name δ t = some q →
-              |(q : ℝ) - bulkGap spec ω| < (δ : ℝ)))
-    (hRate : ∀ (enc : RCFEncoders) (rcf : RCFDecider),
-      UniformRCFRealization enc rcf →
-      let alg := buildUniformAlgorithms enc rcf
-      ∀ (spec : SpinChainSpec) (_bg : ChainBackgroundInputs spec)
-        (name : EntryName spec.d spec.r),
-        NamesInteraction spec name →
-        ∀ (ω : InfiniteLineState spec.d),
-          IsGroundState spec ω → HasUniqueGroundState spec →
-          ∀ (δ : ℚ), 0 < δ →
-            (∃ t : ℕ, ∃ n₀ : ℕ, alg.computeThresholdStep spec.d spec.r name δ t = some n₀) ∧
-            (∀ t : ℕ, ∀ n₀ : ℕ, alg.computeThresholdStep spec.d spec.r name δ t = some n₀ →
-              ∀ (n : ℕ) (hn : 1 ≤ n), n₀ ≤ n → ∀ g : OnSiteSymmetry spec,
-                |ringGap spec n hn g - bulkGap spec ω| < (δ : ℝ)))
-    (oai : OpenAISpinOneEvenRingInput)
-    (bg : ChainBackgroundInputs spinOneHeisenberg)
-    (enc : RCFEncoders) (rcf : RCFDecider)
-    (real : UniformRCFRealization enc rcf) :
-    (spinOneSx * spinOneSx + spinOneSy * spinOneSy + spinOneSz * spinOneSz = (2 : ℂ) • 1) ∧
-    NamesInteraction spinOneHeisenberg spinOneHeisenbergName ∧
-    (∀ U : Matrix (Fin 3) (Fin 3) ℂ, IsSpinOneRotation U →
-      ∃ g : OnSiteSymmetry spinOneHeisenberg, g.U = U) ∧
-    0 < Real.log 20 / 784 ∧
-    ∃ ω : InfiniteLineState 3,
-      IsGroundState spinOneHeisenberg ω ∧
-      HasUniqueGroundState spinOneHeisenberg ∧
-      Real.log 20 / 784 ≤ bulkGap spinOneHeisenberg ω ∧
-      (∀ ε : ℝ, 0 < ε → ∃ N₀ : ℕ, ∀ (n : ℕ) (hn : 1 ≤ n), N₀ ≤ n →
-        ∀ g : OnSiteSymmetry spinOneHeisenberg,
-          |ringGap spinOneHeisenberg n hn g - bulkGap spinOneHeisenberg ω| < ε) ∧
-      (∃ K₀ : ℕ, ∀ k : ℕ, K₀ ≤ k → ∀ g : OnSiteSymmetry spinOneHeisenberg,
-        0 < ringGap spinOneHeisenberg (2 * k + 1)
-          (Nat.succ_le_succ (Nat.zero_le (2 * k))) g) ∧
-      (let alg := buildUniformAlgorithms enc rcf
-       ∀ δ : ℚ, 0 < δ →
-        (∃ t : ℕ, ∃ q : ℚ, alg.computeGapStep 3 2 spinOneHeisenbergName δ t = some q) ∧
-        (∀ t : ℕ, ∀ q : ℚ, alg.computeGapStep 3 2 spinOneHeisenbergName δ t = some q →
-          |(q : ℝ) - bulkGap spinOneHeisenberg ω| < (δ : ℝ)) ∧
-        (∃ t : ℕ, ∃ n₀ : ℕ, alg.computeThresholdStep 3 2 spinOneHeisenbergName δ t = some n₀) ∧
-        (∀ t : ℕ, ∀ n₀ : ℕ, alg.computeThresholdStep 3 2 spinOneHeisenbergName δ t = some n₀ →
-          ∀ (n : ℕ) (hn : 1 ≤ n), n₀ ≤ n → ∀ g : OnSiteSymmetry spinOneHeisenberg,
-            |ringGap spinOneHeisenberg n hn g - bulkGap spinOneHeisenberg ω| < (δ : ℝ))) := by
-  have hpos_bound : 0 < Real.log 20 / 784 := log_twenty_div_784_pos
-  have hper2 : ∃ N₀ : ℕ, ∀ (n : ℕ) (hn : 1 ≤ 2 * n), N₀ ≤ n →
-      Real.log 20 / 784 ≤ ringUntwistedGap spinOneHeisenberg (2 * n) hn :=
-    ⟨1152, fun n hn hle => le_of_lt (oai.even_ring_gap n hn (by omega))⟩
-  obtain ⟨ω, hω, huniq, hgap_ge⟩ :=
-    hProp21 spinOneHeisenberg bg.liZou 2 (by norm_num) (Real.log 20 / 784) hpos_bound hper2
-  have hgap_pos : 0 < bulkGap spinOneHeisenberg ω := lt_of_lt_of_le hpos_bound hgap_ge
-  obtain ⟨hconv, hodd⟩ := hThm31 spinOneHeisenberg bg.ukai bg.reconnection ω hω huniq hgap_pos
-  refine ⟨spinOne_casimir_eq_two, spinOneHeisenberg_namesInteraction,
-    spinOne_rotation_preserves_heisenberg, hpos_bound,
-    ω, hω, huniq, hgap_ge, hconv, hodd, fun δ hδ => ?_⟩
-  obtain ⟨hc1, hc2⟩ :=
-    hComp enc rcf real spinOneHeisenberg bg spinOneHeisenbergName
-      spinOneHeisenberg_namesInteraction ω hω huniq δ hδ
-  obtain ⟨hr1, hr2⟩ :=
-    hRate enc rcf real spinOneHeisenberg bg spinOneHeisenbergName
-      spinOneHeisenberg_namesInteraction ω hω huniq δ hδ
-  exact ⟨hc1, hc2, hr1, hr2⟩
 
 end UniqueGroundState1DSpectralGap

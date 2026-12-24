@@ -1,11 +1,11 @@
 -- Copyright (C) Dave Goel 2026--now. Licensed under the Apache License 2.0; see LICENSE.
 module
 
-public import UniqueGroundState1DSpectralGap.Defs.CitedInputs
+public import UniqueGroundState1DSpectralGap.Defs.Windows
 public import UniqueGroundState1DSpectralGap.Proofs.Eq14_Compactness
+public import Mathlib.Analysis.Complex.Polynomial.Basic
 public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 public import Mathlib.LinearAlgebra.Eigenspace.Triangularizable
-public import Mathlib.Analysis.Complex.Polynomial.Basic
 
 @[expose] public section
 
@@ -14,22 +14,9 @@ namespace UniqueGroundState1DSpectralGap
 open scoped BigOperators Matrix ComplexOrder
 open Filter Topology
 
-/-! ## Section 7: Finite-dimensional UCP/Choi admissibility, diagonal compactness, purity & 2-column soundness
-
-Pure-Mathlib formalization of the Section 7 operator-algebraic and linear-algebraic machinery,
-targeting the shared finite-dimensional Choi/UCP/admissibility definitions in `Defs.CitedInputs`:
-1. Finite-dimensional UCP channels via `ChoiMatrix`, `IsUCPChoi`, `applyUCPChoi`, `krausChoi`,
-   Choi–Kraus equivalence `exists_kraus_of_isUCPChoi`, entry bound `≤ 1`, compactness, and
-   identity extension `extendChannelId`.
-2. Finite-ring two-eigenvector admissibility (`AdmissibleNu` and `ring_two_eigenvector_admissible`)
-   via the twisted ring translation `twistedShiftUnitary`, joint eigenvectors of `H_{n,g}` and `T_g`,
-   and `m` disjoint periodic translates of the window `I = [-2m, 2m]` away from the twist.
-3. Diagonal weak-* compactness of admissible UCP Choi maps (`nu_limit_diagonals_groundState`),
-   proving both diagonal limit states satisfy `IsGroundState` via spectral unitary and 2-Kraus
-   variations, plus purely algebraic purity/polarization (`pure_dominated_state_eq`,
-   `pure_ucp_polarization`, `pure_product_factorization`).
-4. Finite 2-column linear algebra for Section 7 soundness (`exists_unit_ker_fin2`,
-   `rayleigh_bounds_of_posDef_fin2`, `two_column_soundness_contradiction`). -/
+/-! This file proves results on UCP channels, finite-ring admissibility, ground-state limits, and purity.
+Main results are `exists_kraus_of_isUCPChoi` and `ring_joint_eigenvectors_admissible`.
+It also proves `nu_limit_diagonals_groundState` and `pure_ucp_polarization`. -/
 
 private theorem posSemidef_sum {α η : Type*} [Fintype α] [DecidableEq α]
     {s : Finset η} {f : η → Matrix α α ℂ} (hf : ∀ i ∈ s, (f i).PosSemidef) :
@@ -75,28 +62,12 @@ theorem applyUCPChoi_add {ι κ : Type} [Fintype ι]
   ext a b
   simp only [applyUCPChoi, Matrix.add_apply, mul_add, Finset.sum_add_distrib]
 
-theorem applyUCPChoi_sub {ι κ : Type} [Fintype ι]
-    (C : ChoiMatrix ι κ) (A B : Matrix ι ι ℂ) :
-    applyUCPChoi C (A - B) = applyUCPChoi C A - applyUCPChoi C B := by
-  ext a b
-  simp only [applyUCPChoi, Matrix.sub_apply, mul_sub, Finset.sum_sub_distrib]
-
 theorem applyUCPChoi_smul {ι κ : Type} [Fintype ι]
     (C : ChoiMatrix ι κ) (c : ℂ) (A : Matrix ι ι ℂ) :
     applyUCPChoi C (c • A) = c • applyUCPChoi C A := by
   ext a b
   simp only [applyUCPChoi, Matrix.smul_apply, smul_eq_mul, Finset.mul_sum]
   refine Finset.sum_congr rfl (fun i _ => Finset.sum_congr rfl (fun j _ => by ring))
-
-theorem applyUCPChoi_sum {ι κ : Type} {η : Type*} [Fintype ι]
-    (C : ChoiMatrix ι κ) (s : Finset η) (f : η → Matrix ι ι ℂ) :
-    applyUCPChoi C (∑ k ∈ s, f k) = ∑ k ∈ s, applyUCPChoi C (f k) := by
-  classical
-  induction s using Finset.induction with
-  | empty =>
-    ext a b; simp [applyUCPChoi]
-  | insert k s hk ih =>
-    rw [Finset.sum_insert hk, Finset.sum_insert hk, applyUCPChoi_add, ih]
 
 theorem applyUCPChoi_one {ι κ : Type} [Fintype ι] [DecidableEq ι] [DecidableEq κ]
     {C : ChoiMatrix ι κ} (hC : IsUCPChoi C) :
@@ -117,14 +88,8 @@ theorem applyUCPChoi_conjTranspose {ι κ : Type} [Fintype ι]
   simp only [Matrix.conjTranspose_apply] at hCe
   rw [hCe, Matrix.conjTranspose_apply, mul_comm]
 
-theorem applyUCPChoi_hermitian {ι κ : Type} [Fintype ι]
-    {C : ChoiMatrix ι κ} (hC : C.IsHermitian)
-    {A : Matrix ι ι ℂ} (hA : A.IsHermitian) :
-    (applyUCPChoi C A).IsHermitian := by
-  rw [Matrix.IsHermitian, applyUCPChoi_conjTranspose hC, hA.eq]
-
-/-- Choi matrix of a finite Kraus family `K : η → Matrix ι κ ℂ` representing
-`A ↦ ∑ k, (K k)ᴴ * A * K k`, matching `Defs.CitedInputs`'s `(output, input)` tuple order. -/
+/-- Defines the Choi matrix of a finite Kraus family.
+Index pairs list the output before the input. -/
 def krausChoi {ι κ : Type} {η : Type*} [Fintype η] (K : η → Matrix ι κ ℂ) :
     ChoiMatrix ι κ :=
   fun p q => ∑ k : η, star (K k p.2 p.1) * K k q.2 q.1
@@ -424,37 +389,6 @@ theorem isCompact_isUCPChoi_fun (ι κ : Type) [Fintype ι] [DecidableEq ι]
     exact h1.inter h2
   exact (isCompact_closedBall (0 : (κ × ι) → (κ × ι) → ℂ) 1).of_isClosed_subset hclosed hsub
 
-theorem extendChannelId_add {d m : ℕ}
-    (T : ChoiMatrix (Fin (2 * m + 1) → Fin d) (Fin (2 * m + 1) → Fin d))
-    (A B : LocalObs d (m + (2 * m + 1) + m)) :
-    extendChannelId T (A + B) = extendChannelId T A + extendChannelId T B := by
-  ext σ τ
-  simp only [extendChannelId, Matrix.add_apply, mul_add, Finset.sum_add_distrib]
-
-theorem extendChannelId_sub {d m : ℕ}
-    (T : ChoiMatrix (Fin (2 * m + 1) → Fin d) (Fin (2 * m + 1) → Fin d))
-    (A B : LocalObs d (m + (2 * m + 1) + m)) :
-    extendChannelId T (A - B) = extendChannelId T A - extendChannelId T B := by
-  ext σ τ
-  simp only [extendChannelId, Matrix.sub_apply, mul_sub, Finset.sum_sub_distrib]
-
-theorem extendChannelId_smul {d m : ℕ}
-    (T : ChoiMatrix (Fin (2 * m + 1) → Fin d) (Fin (2 * m + 1) → Fin d))
-    (c : ℂ) (A : LocalObs d (m + (2 * m + 1) + m)) :
-    extendChannelId T (c • A) = c • extendChannelId T A := by
-  ext σ τ
-  simp only [extendChannelId, Matrix.smul_apply, smul_eq_mul, Finset.mul_sum]
-  refine Finset.sum_congr rfl (fun a _ => Finset.sum_congr rfl (fun b _ => by ring))
-
-theorem extendChannelId_sum {d m : ℕ} {η : Type*}
-    (T : ChoiMatrix (Fin (2 * m + 1) → Fin d) (Fin (2 * m + 1) → Fin d))
-    (s : Finset η) (f : η → LocalObs d (m + (2 * m + 1) + m)) :
-    extendChannelId T (∑ k ∈ s, f k) = ∑ k ∈ s, extendChannelId T (f k) := by
-  classical
-  induction s using Finset.induction with
-  | empty => ext σ τ; simp [extendChannelId]
-  | insert k s hk ih => rw [Finset.sum_insert hk, Finset.sum_insert hk, extendChannelId_add, ih]
-
 theorem extendChannelId_krausChoi {d m : ℕ} {η : Type*} [Fintype η]
     (K : η → LocalObs d (2 * m + 1)) (A : LocalObs d (m + (2 * m + 1) + m)) :
     extendChannelId (krausChoi K) A =
@@ -535,87 +469,10 @@ theorem extendChannelId_krausChoi {d m : ℕ} {η : Type*} [Fintype η]
   rw [Finset.sum_comm]
   refine Finset.sum_congr rfl (fun k _ => Finset.sum_comm)
 
-/-! ### Part 4: Finite 2-column linear algebra for Section 7 soundness (TeX 1213–1226) -/
+/-! ### Part 4: Finite 2-column linear algebra for Section 7 soundness -/
 
-/-- Any `ℂ`-linear functional `φ : (Fin 2 → ℂ) →ₗ[ℂ] ℂ` vanishes on some unit vector `v`. -/
-theorem exists_unit_ker_fin2 (φ : (Fin 2 → ℂ) →ₗ[ℂ] ℂ) :
-    ∃ v : Fin 2 → ℂ, (∑ i : Fin 2, ‖v i‖ ^ 2 = 1) ∧ φ v = 0 := by
-  let a₀ : ℂ := φ (Pi.single 0 1)
-  let a₁ : ℂ := φ (Pi.single 1 1)
-  have hφ_eval : ∀ v : Fin 2 → ℂ, φ v = v 0 * a₀ + v 1 * a₁ := by
-    intro v
-    have hv : v = v 0 • Pi.single 0 (1 : ℂ) + v 1 • Pi.single 1 (1 : ℂ) := by
-      ext i; fin_cases i <;> simp [Pi.single_apply]
-    conv_lhs => rw [hv]
-    simp [map_add, map_smul, a₀, a₁]
-  by_cases ha0 : a₀ = 0
-  · refine ⟨Pi.single 0 1, ?_, ?_⟩
-    · simp [Fin.sum_univ_two, Pi.single_apply]
-    · rw [hφ_eval]; simp [Pi.single_apply, ha0]
-  · let w : Fin 2 → ℂ := ![a₁, -a₀]
-    let r : ℝ := Real.sqrt (‖a₁‖ ^ 2 + ‖a₀‖ ^ 2)
-    have hr2_pos : 0 < ‖a₁‖ ^ 2 + ‖a₀‖ ^ 2 :=
-      add_pos_of_nonneg_of_pos (sq_nonneg _) (sq_pos_of_pos (norm_pos_iff.mpr ha0))
-    have hr_pos : 0 < r := Real.sqrt_pos.mpr hr2_pos
-    let v : Fin 2 → ℂ := ((r⁻¹ : ℝ) : ℂ) • w
-    refine ⟨v, ?_, ?_⟩
-    · simp only [Fin.sum_univ_two, v, w, Pi.smul_apply, smul_eq_mul, Matrix.cons_val_zero,
-        Matrix.cons_val_one, norm_mul, Complex.norm_real, Real.norm_eq_abs,
-        abs_of_pos (inv_pos.mpr hr_pos), norm_neg, mul_pow]
-      rw [← mul_add, inv_pow, Real.sq_sqrt (le_of_lt hr2_pos)]
-      exact inv_mul_cancel₀ (ne_of_gt hr2_pos)
-    · rw [hφ_eval]
-      simp only [v, w, Pi.smul_apply, smul_eq_mul, Matrix.cons_val_zero, Matrix.cons_val_one]
-      ring
-
-/-- Strict two-sided Rayleigh bounds from `a^2 I_2 < M < c^2 I_2` on any unit vector in `ℂ^2`. -/
-theorem rayleigh_bounds_of_posDef_fin2 {a c : ℝ} {M : Matrix (Fin 2) (Fin 2) ℂ}
-    (hlo : (M - ((a ^ 2 : ℝ) : ℂ) • 1).PosDef)
-    (hhi : (((c ^ 2 : ℝ) : ℂ) • 1 - M).PosDef)
-    {v : Fin 2 → ℂ} (hv : ∑ i : Fin 2, ‖v i‖ ^ 2 = 1) :
-    a ^ 2 < (star v ⬝ᵥ (M *ᵥ v)).re ∧ (star v ⬝ᵥ (M *ᵥ v)).re < c ^ 2 := by
-  have hv_ne : v ≠ 0 := by
-    intro h0; rw [h0] at hv; simp at hv
-  have hvv : star v ⬝ᵥ v = 1 := by
-    have h1 : ((∑ i : Fin 2, ‖v i‖ ^ 2 : ℝ) : ℂ) = 1 := by exact_mod_cast hv
-    rw [Complex.ofReal_sum] at h1
-    rw [← h1]
-    simp only [dotProduct, Pi.star_apply]
-    refine Finset.sum_congr rfl (fun i _ => ?_)
-    rw [Complex.star_def, Complex.conj_mul', ← Complex.ofReal_pow]
-  have h1 := (Matrix.posDef_iff_dotProduct_mulVec.mp hlo).2 hv_ne
-  have h2 := (Matrix.posDef_iff_dotProduct_mulVec.mp hhi).2 hv_ne
-  rw [Matrix.sub_mulVec, Matrix.smul_mulVec, Matrix.one_mulVec, dotProduct_sub, dotProduct_smul,
-    smul_eq_mul, hvv, mul_one, Complex.lt_def] at h1
-  rw [Matrix.sub_mulVec, Matrix.smul_mulVec, Matrix.one_mulVec, dotProduct_sub, dotProduct_smul,
-    smul_eq_mul, hvv, mul_one, Complex.lt_def] at h2
-  simp only [Complex.zero_re, Complex.sub_re, Complex.ofReal_re] at h1 h2
-  exact ⟨by linarith, by linarith⟩
-
-/-- Arithmetic contradiction closing Section 7 soundness (TeX 1213–1226). -/
-theorem two_column_soundness_contradiction {a c e l q b γ γ_ring normBWv : ℝ}
-    (ha : 0 < a) (_ha1 : a < 1) (hc1 : 1 < c) (_he : 0 < e)
-    (hsep : c * l + 2 * e < a * q)
-    (hb : -e / a ≤ b)
-    (hlo : (b + γ) * a ≤ normBWv)
-    (hhi : normBWv < c * γ_ring + e)
-    (hring : γ_ring ≤ l)
-    (hq : q < γ) : False := by
-  have hba : -e ≤ b * a := by
-    have h := mul_le_mul_of_nonneg_right hb (le_of_lt ha)
-    rwa [div_mul_cancel₀ _ (ne_of_gt ha)] at h
-  have hcl : c * γ_ring ≤ c * l := mul_le_mul_of_nonneg_left hring (by linarith)
-  have hqa : a * q < a * γ := mul_lt_mul_of_pos_left hq ha
-  linarith
-
-/-! ### Part 3A: Purity, UCP polarization & two-copy product factorization (purely algebraic) -/
-
-theorem pure_dominated_state_eq {d : ℕ} {ω μ : InfiniteLineState d}
-    (hpure : IsPureLineState ω) {c : ℝ} (hc : 0 < c)
-    (hdom : ∀ (a : ℤ) (m : ℕ) (A : LocalObs d m), A.PosSemidef →
-      (μ.eval a m A).re ≤ c * (ω.eval a m A).re) :
-    μ = ω :=
-  hpure μ c hc hdom
+/-! `MatrixValuedLineMap` describes consistent positive unital linear maps on finite integer intervals.
+Their values are 2 by 2 complex matrices. -/
 
 /-- A consistent `2×2`-matrix-valued positive unital linear family on all finite integer intervals. -/
 structure MatrixValuedLineMap (d : ℕ) where
@@ -694,7 +551,7 @@ private theorem psd_fin2_rayleigh_le_trace {M : Matrix (Fin 2) (Fin 2) ℂ} (hM 
 
 /-- **Pure UCP Polarization:**
 If `ω` is a pure infinite-line state and `ν : MatrixValuedLineMap d` has both diagonal states
-equal to `ω`, then every off-diagonal entry vanishes: `ν(A) = ω(A) • 1` for all `a, m, A`! -/
+equal to `ω`, then every off-diagonal entry vanishes: `ν(A) = ω(A) • 1` for all `a, m, A`. -/
 theorem pure_ucp_polarization {d : ℕ} {ω : InfiniteLineState d} (hpure : IsPureLineState ω)
     (ν : MatrixValuedLineMap d)
     (hdiag0 : ν.diagState 0 = ω) (hdiag1 : ν.diagState 1 = ω) :
@@ -825,7 +682,7 @@ private theorem matrix_decomp_four_effects {ι : Type*} [Fintype ι] [DecidableE
     calc A i j = (1 / 2 : ℂ) * (A i j + Aᴴ i j) + (1 / 2 : ℂ) * (A i j - Aᴴ i j) := by ring
       _ = (1 / 2 : ℂ) * (A i j + Aᴴ i j) + Complex.I * (-(Complex.I / 2) * (A i j - Aᴴ i j)) := by
           rw [← mul_assoc, hI2]
-  -- Pick `M = 1 + ∑ i, |λ₁ i| + ∑ i, |λ₂ i|` so `±H₁ ≤ M I` and `±H₂ ≤ M I`!
+  -- Pick `M = 1 + ∑ i, |λ₁ i| + ∑ i, |λ₂ i|` so `±H₁ ≤ M I` and `±H₂ ≤ M I`
   let M : ℝ := 1 + ∑ i : ι, |hH₁.eigenvalues i| + ∑ i : ι, |hH₂.eigenvalues i|
   have hM_pos : 0 < M := by
     dsimp only [M]
@@ -924,7 +781,7 @@ private theorem matrix_decomp_four_effects {ι : Type*} [Fintype ι] [DecidableE
 
 /-- **Pure Product Factorization:**
 If `ω` is a pure infinite-line state and `η : TwoCopyLineState d` has both marginals equal to `ω`,
-then `η(A ⊗ B) = ω(A) * ω(B)` for ALL local observables `A, B`! -/
+then `η(A ⊗ B) = ω(A) * ω(B)` for all local observables `A, B`. -/
 theorem pure_product_factorization {d : ℕ} {ω : InfiniteLineState d} (hpure : IsPureLineState ω)
     (η : TwoCopyLineState d)
     (hmargL : ∀ a₁ m₁ a₂ m₂ A, η.eval a₁ m₁ a₂ m₂ A 1 = ω.eval a₁ m₁ A)
@@ -1022,7 +879,7 @@ theorem pure_product_factorization {d : ℕ} {ω : InfiniteLineState d} (hpure :
     heffect a₂ m₂ B₃ h3p h3m, heffect a₂ m₂ B₄ h4p h4m]
   ring
 
-/-! ### Part 2: Finite-ring two-eigenvector admissibility (TeX 1164–1170) -/
+/-! ### Part 2: Finite-ring two-eigenvector admissibility -/
 
 /-- Pure cyclic shift permutation matrix `S` on an `n`-site ring satisfying
 `S * embedOnRing x A * Sᴴ = embedOnRing (x + 1 mod n) A`. -/
@@ -1038,9 +895,6 @@ def siteZeroUnitary {d n : ℕ} (hn : 0 < n) (U : Matrix (Fin d) (Fin d) ℂ) : 
 def twistedShiftUnitary (spec : SpinChainSpec) (n : ℕ) (hn : 0 < n)
     (g : OnSiteSymmetry spec) : LocalObs spec.d n :=
   siteZeroUnitary hn g.U * cyclicShiftMatrix hn
-
-private def shiftIdx {n : ℕ} (hn : 0 < n) (k : Fin n) : Fin n :=
-  ⟨(k.val + 1) % n, Nat.mod_lt _ hn⟩
 
 private def shiftIdxEquiv {n : ℕ} (hn : 0 < n) : Fin n ≃ Fin n where
   toFun k := ⟨(k.val + 1) % n, Nat.mod_lt _ hn⟩
@@ -1527,9 +1381,9 @@ theorem twistedShiftUnitary_conj_ringHamiltonian (spec : SpinChainSpec) (n : ℕ
       congr 1
       let Uj : LocalObs spec.d spec.r :=
         fun a b => if ∀ j : Fin spec.r, j ≠ j₀ → a j = b j then g.U (a j₀) (b j₀) else 0
-      -- Show `Uj * twistUnitary x * ...` equals `twistTerm (e x)`!
+      -- Show `Uj * twistUnitary x * ...` equals `twistTerm (e x)`
       by_cases hxlast : x.val + 1 = n
-      · -- Case `x = n - 1`, so `e x = 0`, `j₀ = 0`, and `Uj * twistUnitary (n - 1) = tensorPowerMatrix g.U`!
+      · -- Case `x = n - 1`, so `e x = 0`, `j₀ = 0`, and `Uj * twistUnitary (n - 1) = tensorPowerMatrix g.U`
         have hex0 : (e x).val = 0 := by
           dsimp only [e, shiftIdxEquiv, Equiv.coe_fn_mk]; rw [hxlast, Nat.mod_self]
         have hj0_val : j₀.val = 0 := by
@@ -1595,7 +1449,7 @@ theorem twistedShiftUnitary_conj_ringHamiltonian (spec : SpinChainSpec) (n : ℕ
                 rw [Matrix.conjTranspose_mul]; simp only [Matrix.mul_assoc]
           _ = tensorPowerMatrix spec.r g.U * spec.p * (tensorPowerMatrix spec.r g.U)ᴴ := by rw [hUj_mul]
           _ = spec.p := g.hU_preserves
-      · -- Case `x.val + 1 < n`, so `(e x).val = x.val + 1` and `j₀` is the unique index with `x.val + 1 + j₀.val = n`!
+      · -- Case `x.val + 1 < n`, so `(e x).val = x.val + 1` and `j₀` is the unique index with `x.val + 1 + j₀.val = n`
         have hex : (e x).val = x.val + 1 := by
           have := x.isLt
           dsimp only [e, shiftIdxEquiv, Equiv.coe_fn_mk]; exact Nat.mod_eq_of_lt (by omega)
@@ -1654,7 +1508,7 @@ theorem twistedShiftUnitary_conj_ringHamiltonian (spec : SpinChainSpec) (n : ℕ
             = (Uj * twistUnitary spec.r n x g.U) * spec.p * (Uj * twistUnitary spec.r n x g.U)ᴴ := by
                 rw [Matrix.conjTranspose_mul]; simp only [Matrix.mul_assoc]
           _ = twistUnitary spec.r n (e x) g.U * spec.p * (twistUnitary spec.r n (e x) g.U)ᴴ := by rw [hUj_mul]
-    · -- Case `0 ∉ {e x + j | j < r}`: neither `x` nor `e x` hits the cut at `0`!
+    · -- Case `0 ∉ {e x + j | j < r}`: neither `x` nor `e x` hits the cut at `0`
       push Not at hhit
       have hno0 : ∀ j : Fin spec.r, (ringSite n hn (e x) j.val).val ≠ 0 :=
         fun j h => hhit j (Fin.ext h)
@@ -1817,7 +1671,7 @@ theorem exists_two_joint_eigenvectors {ι : Type*} [Fintype ι] [DecidableEq ι]
       (∀ i : Fin 2, ‖lam i‖ = 1) := by
   let e0 : ℝ := hH.eigenvalues₀ ⟨Fintype.card ι - 1, by omega⟩
   let e1 : ℝ := hH.eigenvalues₀ ⟨Fintype.card ι - 2, by omega⟩
-  -- Helper: on any nontrivial `T`-invariant subspace `W` of `ι → ℂ`, `T` has a unit eigenvector in `W`!
+  -- Helper: on any nontrivial `T`-invariant subspace `W` of `ι → ℂ`, `T` has a unit eigenvector in `W`
   have hex_unit_eig : ∀ (W : Submodule ℂ (ι → ℂ)),
       (∃ w ∈ W, w ≠ 0) →
       (∀ w ∈ W, T *ᵥ w ∈ W) →
@@ -1926,7 +1780,7 @@ theorem exists_two_joint_eigenvectors {ι : Type*} [Fintype ι] [DecidableEq ι]
   obtain ⟨ψ0, lam0, hψ0_mem, hψ0_1, hψ0_T, hlam0_1⟩ :=
     hex_unit_eig (eigSpace e0) ⟨b0, hb0_eig, hb0_ne⟩ (heig_inv e0)
   by_cases he01 : e0 = e1
-  · -- Degenerate case `e0 = e1`: pick `ψ1 ∈ eigSpace e0 ∩ {w | ⟨ψ0, w⟩ = 0}`!
+  · -- Degenerate case `e0 = e1`: pick `ψ1 ∈ eigSpace e0 ∩ {w | ⟨ψ0, w⟩ = 0}`
     let W1 : Submodule ℂ (ι → ℂ) :=
       { carrier := { w | w ∈ eigSpace e0 ∧ star ψ0 ⬝ᵥ w = 0 }
         add_mem' := fun {x y} hx hy => ⟨(eigSpace e0).add_mem hx.1 hy.1, by rw [dotProduct_add, hx.2, hy.2, add_zero]⟩
@@ -1950,7 +1804,7 @@ theorem exists_two_joint_eigenvectors {ι : Type*} [Fintype ι] [DecidableEq ι]
         _ = lam0 * (star ψ0 ⬝ᵥ w) := by rw [hTstar, star_smul, star_star, smul_dotProduct, smul_eq_mul]
         _ = 0 := by rw [hw.2, mul_zero]
     -- Show `W1` is nontrivial: `b0` and `b1` are orthogonal unit vectors in `eigSpace e0`, so at least one
-    -- of `b0 - ⟨ψ0, b0⟩ ψ0` or `b1 - ⟨ψ0, b1⟩ ψ0` is nonzero!
+    -- of `b0 - ⟨ψ0, b0⟩ ψ0` or `b1 - ⟨ψ0, b1⟩ ψ0` is nonzero
     have hW1_nontriv : ∃ w ∈ W1, w ≠ 0 := by
       let w0 := b0 - (star ψ0 ⬝ᵥ b0) • ψ0
       let w1 := b1 - (star ψ0 ⬝ᵥ b1) • ψ0
@@ -1989,7 +1843,7 @@ theorem exists_two_joint_eigenvectors {ι : Type*} [Fintype ι] [DecidableEq ι]
       | ⟨1, _⟩, ⟨1, _⟩ => simpa using hψ1_1
     · intro i; match i with | ⟨0, _⟩ => exact hψ0_T | ⟨1, _⟩ => exact hψ1_T
     · intro i; match i with | ⟨0, _⟩ => exact hlam0_1 | ⟨1, _⟩ => exact hlam1_1
-  · -- Non-degenerate case `e0 ≠ e1`: `ψ1 ∈ eigSpace e1` is automatically orthogonal to `ψ0 ∈ eigSpace e0`!
+  · -- Non-degenerate case `e0 ≠ e1`: `ψ1 ∈ eigSpace e1` is automatically orthogonal to `ψ0 ∈ eigSpace e0`
     obtain ⟨ψ1, lam1, hψ1_mem, hψ1_1, hψ1_T, hlam1_1⟩ :=
       hex_unit_eig (eigSpace e1) ⟨b1, hb1_eig, hb1_ne⟩ (heig_inv e1)
     have hortho : star ψ0 ⬝ᵥ ψ1 = 0 := by
@@ -2113,12 +1967,12 @@ theorem twoVecCompressionChoi_isUCPChoi {d len n : ℕ} (off : ℕ) (hbound : of
     Matrix.one_mulVec, hortho i j, Matrix.one_apply]
 
 /-- Apply a finite Kraus channel `K` supported on `[off, off + sub)` of an `n`-site ring. -/
-private def applyChannelOnWindow {d sub n : ℕ} {κ : Type*} [Fintype κ]
+def applyChannelOnWindow {d sub n : ℕ} {κ : Type*} [Fintype κ]
     (off : ℕ) (hbound : off + sub ≤ n) (K : κ → LocalObs d sub) (A : LocalObs d n) :
     LocalObs d n :=
   ∑ k : κ, (embedRingWindow off hbound (K k))ᴴ * A * embedRingWindow off hbound (K k)
 
-private theorem applyChannelOnWindow_posSemidef {d sub n : ℕ} {κ : Type*} [Fintype κ]
+theorem applyChannelOnWindow_posSemidef {d sub n : ℕ} {κ : Type*} [Fintype κ]
     (off : ℕ) (hbound : off + sub ≤ n) (K : κ → LocalObs d sub)
     {A : LocalObs d n} (hA : A.PosSemidef) :
     (applyChannelOnWindow off hbound K A).PosSemidef := by
@@ -2134,7 +1988,7 @@ private theorem applyChannelOnWindow_posSemidef {d sub n : ℕ} {κ : Type*} [Fi
     rw [hdot]
     exact (Matrix.posSemidef_iff_dotProduct_mulVec.mp hA).2 _
 
-private theorem applyChannelOnWindow_one {d sub n : ℕ} {κ : Type*} [Fintype κ]
+theorem applyChannelOnWindow_one {d sub n : ℕ} {κ : Type*} [Fintype κ]
     (off : ℕ) (hbound : off + sub ≤ n) {K : κ → LocalObs d sub}
     (hunital : ∑ k : κ, (K k)ᴴ * K k = 1) :
     applyChannelOnWindow off hbound K 1 = 1 := by
@@ -2143,7 +1997,7 @@ private theorem applyChannelOnWindow_one {d sub n : ℕ} {κ : Type*} [Fintype �
     ← embedRingWindow_sum, hunital]
   rw [← embedSubinterval_eq_embedRingWindow, embedSubinterval_one]
 
-private theorem applyChannelOnWindow_eq_self_of_comm {d sub n : ℕ} {κ : Type*} [Fintype κ]
+theorem applyChannelOnWindow_eq_self_of_comm {d sub n : ℕ} {κ : Type*} [Fintype κ]
     (off : ℕ) (hbound : off + sub ≤ n) {K : κ → LocalObs d sub}
     (hunital : ∑ k : κ, (K k)ᴴ * K k = 1) {A : LocalObs d n}
     (hcomm : ∀ k : κ, A * embedRingWindow off hbound (K k) = embedRingWindow off hbound (K k) * A) :
@@ -2157,13 +2011,13 @@ private theorem applyChannelOnWindow_eq_self_of_comm {d sub n : ℕ} {κ : Type*
     ← embedRingWindow_sum, hunital]
   rw [← embedSubinterval_eq_embedRingWindow, embedSubinterval_one, Matrix.one_mul]
 
-private theorem embedOnRing_comm_embedRingWindow_of_disjoint {d r sub n : ℕ} (hn : 0 < n)
+theorem embedOnRing_comm_embedRingWindow_of_disjoint {d r sub n : ℕ} (hn : 0 < n)
     (x : Fin n) (off : ℕ) (hbound : off + sub ≤ n)
     (hdisj : ∀ (j : Fin r) (i : Fin sub), (ringSite n hn x j.val).val ≠ off + i.val)
     (A : LocalObs d r) (B : LocalObs d sub) :
     embedOnRing hn x A * embedRingWindow off hbound B =
       embedRingWindow off hbound B * embedOnRing hn x A := by
-  -- Use `Finset` support disjointness via direct `Matrix.mul_apply` on inner/outer coordinates!
+  -- Use `Finset` support disjointness via direct `Matrix.mul_apply` on inner/outer coordinates
   let subSet : Finset (Fin n) := Finset.univ.filter (fun k : Fin n => off ≤ k.val ∧ k.val < off + sub)
   let liftB (σ : Fin n → Fin d) (b : Fin sub → Fin d) : Fin n → Fin d :=
     fun k => if hk : off ≤ k.val ∧ k.val < off + sub then b ⟨k.val - off, by omega⟩ else σ k
@@ -2362,7 +2216,7 @@ private theorem applyMultiWindow_sum {d m n : ℕ} {κ ι : Type*} [Fintype κ]
   | insert x s hx ih =>
     rw [Finset.sum_insert hx, Finset.sum_insert hx, applyMultiWindow_add, ih]
 
-private theorem applyChannelOnWindow_embedRingWindow_inner {d m n : ℕ} {κ : Type*} [Fintype κ]
+theorem applyChannelOnWindow_embedRingWindow_inner {d m n : ℕ} {κ : Type*} [Fintype κ]
     (offI : ℕ) (hI : offI + (m + (2 * m + 1) + m) ≤ n)
     (K : κ → LocalObs d (2 * m + 1)) (A : LocalObs d (m + (2 * m + 1) + m)) :
     applyChannelOnWindow (offI + m) (by omega) K (embedRingWindow offI hI A) =
@@ -2377,8 +2231,11 @@ private theorem applyChannelOnWindow_embedRingWindow_inner {d m n : ℕ} {κ : T
       shiftEmbed_eq_embedSubinterval, embedSubinterval_comp]
   rw [hshift, embedRingWindow_conjTranspose, ← embedRingWindow_mul, ← embedRingWindow_mul]
 
-/-- **General Two-Eigenvector Admissibility for ANY Pair of Orthonormal Joint Eigenvectors of
-`H_{n,g}` and `T_g` with Shifted Eigenvalues `≤ l`:** -/
+/-- **Two-Eigenvector Admissibility (`ring_joint_eigenvectors_admissible`):**
+Given `spec.r ≤ m`, `1 ≤ n`, `16 * (m + 1) ^ 2 ≤ n`, `0 ≤ l`, and orthonormal joint eigenvectors
+`ψ 0, ψ 1` of `H_{n,g}` and `T_g` with `T_g` eigenvalues of modulus one (`hlam_1`), where `ψ 0`
+has ground energy `ringGroundEnergy spec n hn1 g` and `ψ 1` has eigenvalue `e1` with
+`e1 - ringGroundEnergy spec n hn1 g ≤ l`, proves `AdmissibleNu`. -/
 theorem ring_joint_eigenvectors_admissible (spec : SpinChainSpec)
     (m : ℕ) (hrm : spec.r ≤ m) (n : ℕ) (hn1 : 1 ≤ n) (hn : 16 * (m + 1) ^ 2 ≤ n)
     (g : OnSiteSymmetry spec) (l : ℝ)
@@ -2460,7 +2317,7 @@ theorem ring_joint_eigenvectors_admissible (spec : SpinChainSpec)
       smul_eq_mul, hψi_1, mul_one, Complex.sub_re, Complex.ofReal_re, Complex.zero_re] at hpsd
     rw [Matrix.sub_mulVec, dotProduct_sub, Complex.sub_re]
     linarith
-  -- Step 2: Decompose `Φ(H_{n,g}) - H_{n,g} = ∑ t : Fin m, embedRingWindow (t * lenI) _ (Δ_I)`!
+  -- Step 2: Decompose `Φ(H_{n,g}) - H_{n,g} = ∑ t : Fin m, embedRingWindow (t * lenI) _ (Δ_I)`
   let HJ := meetingHamOnI spec.d spec.r m spec.hr hrm spec.p
   let ΔI := extendChannelId T HJ - HJ
   have hlenI_def : lenI = m + (2 * m + 1) + m := rfl
@@ -2474,7 +2331,7 @@ theorem ring_joint_eigenvectors_admissible (spec : SpinChainSpec)
       applyMultiWindow hmlen K m le_rfl (ringHamiltonian spec n hn0 g) - ringHamiltonian spec n hn0 g =
       ∑ t : Fin m, embedRingWindow (t.val * lenI) (ht_bound t) ΔI := by
     -- Show each single `embedOnRing x (twistTerm x)` is fixed by `Φ` if `x` hits no `J_t`,
-    -- and moved ONLY by `Φ_t` if `x` hits `J_t`!
+    -- and moved only by `Φ_t` if `x` hits `J_t`
     let hitsJ (t : Fin m) (x : Fin n) : Prop :=
       t.val * lenI + m - (spec.r - 1) ≤ x.val ∧ x.val < t.val * lenI + m - (spec.r - 1) + (2 * m + spec.r)
     have hdisj_term : ∀ (t : Fin m) (x : Fin n), ¬ hitsJ t x →
@@ -2608,7 +2465,7 @@ theorem ring_joint_eigenvectors_admissible (spec : SpinChainSpec)
               exact embedOnRing_comm_embedRingWindow_of_disjoint hn0 x _ _
                 (hdisj_term ⟨j, hj⟩ x (hdisj_other ⟨j, hj⟩ hneq)) _ _
       simpa [t.isLt] using hstep m le_rfl
-    -- Now rewrite `ringHamiltonian` sum!
+    -- Now rewrite `ringHamiltonian` sum
     unfold ringHamiltonian
     rw [applyMultiWindow_sum, ← Finset.sum_sub_distrib]
     have hsplit_t : ∀ t : Fin m,
@@ -2706,7 +2563,7 @@ theorem ring_joint_eigenvectors_admissible (spec : SpinChainSpec)
       · have h1 : (t₂.val + 1) * lenI ≤ t₁.val * lenI := Nat.mul_le_mul_right lenI hgt
         have h2 : (t₂.val + 1) * lenI = t₂.val * lenI + lenI := by ring
         omega
-  -- Step 3: By `T_g`-invariance of `ψ i`, every `t : Fin m` contributes identically `(applyUCPChoi ν ΔI) i i`!
+  -- Step 3: By `T_g`-invariance of `ψ i`, every `t : Fin m` contributes identically `(applyUCPChoi ν ΔI) i i`
   have hshift_eq : ∀ t : Fin m,
       star (ψ i) ⬝ᵥ (embedRingWindow (t.val * lenI) (ht_bound t) ΔI *ᵥ ψ i) =
       applyUCPChoi ν ΔI i i := by
@@ -2756,8 +2613,7 @@ theorem ring_joint_eigenvectors_admissible (spec : SpinChainSpec)
   rw [← neg_div, div_le_iff₀ hm_rpos]
   linarith
 
-/-- **Finite-ring two-eigenvector admissibility with explicit eigenvector & compression witness
-(TeX 1164–1170):** -/
+/-- **Finite-ring two-eigenvector admissibility with explicit eigenvectors and compression.** -/
 theorem ring_two_eigenvector_admissible_witness (spec : SpinChainSpec)
     (m : ℕ) (hrm : spec.r ≤ m) (n : ℕ) (hn1 : 1 ≤ n) (hn : 16 * (m + 1) ^ 2 ≤ n)
     (g : OnSiteSymmetry spec) (l : ℝ) (hgap : ringGap spec n hn1 g ≤ l) :
@@ -2794,10 +2650,10 @@ theorem ring_two_eigenvector_admissible_witness (spec : SpinChainSpec)
     ring_joint_eigenvectors_admissible spec m hrm n hn1 hn g l ψ lam (ringSecondEnergy spec n hn1 g)
       hgap (le_trans (ringGap_nonneg spec n hn1 g) hgap) hortho hψ0_H hψ1_H hψ_T hlam_1⟩
 
-/-- **General Bounded-Energy Shifted-Spectrum Admissible Witness (TeX 628–644):**
-For ANY `lam_ev ∈ ringShiftedSpectrum spec n hn1 g` with `0 < lam_ev ≤ l`, constructs two
-orthonormal joint eigenvectors `ψ : Fin 2 → ...` of `H_{n,g}` (`E_0` and `E_0 + lam_ev`) and `T_g`
-whose `2×2` compression Choi map satisfies `AdmissibleNu ... l`! -/
+/-- **Bounded-Energy Shifted-Spectrum Admissible Witness (`ring_shifted_eigenvalue_admissible_witness`):**
+Given `spec.r ≤ m`, `1 ≤ n`, `16 * (m + 1) ^ 2 ≤ n`, and `lam_ev ∈ ringShiftedSpectrum spec n hn1 g`
+with `0 < lam_ev ≤ l`, constructs two orthonormal joint eigenvectors `ψ : Fin 2 → ...` of `H_{n,g}`
+(energies `E_0` and `E_0 + lam_ev`) and `T_g` whose `2×2` compression Choi map satisfies `AdmissibleNu ... l`. -/
 theorem ring_shifted_eigenvalue_admissible_witness (spec : SpinChainSpec)
     (m : ℕ) (hrm : spec.r ≤ m) (n : ℕ) (hn1 : 1 ≤ n) (hn : 16 * (m + 1) ^ 2 ≤ n)
     (g : OnSiteSymmetry spec) (l lam_ev : ℝ)
@@ -2946,17 +2802,7 @@ theorem ring_shifted_eigenvalue_admissible_witness (spec : SpinChainSpec)
     (by dsimp only [e1, e0]; linarith) (le_trans (le_of_lt hlam_pos) hlam_le)
     hortho hu0H hu1H hψT hlam1
 
-/-- **Finite-ring two-eigenvector admissibility (existential wrapper).** -/
-theorem ring_two_eigenvector_admissible (spec : SpinChainSpec)
-    (m : ℕ) (hrm : spec.r ≤ m) (n : ℕ) (hn1 : 1 ≤ n) (hn : 16 * (m + 1) ^ 2 ≤ n)
-    (g : OnSiteSymmetry spec) (l : ℝ) (hgap : ringGap spec n hn1 g ≤ l) :
-    ∃ ν : ChoiMatrix (Fin (m + (2 * m + 1) + m) → Fin spec.d) (Fin 2),
-      AdmissibleNu spec.d spec.r m spec.hr hrm spec.p l ν := by
-  obtain ⟨ψ, _, _, _, _, _, _, hadm⟩ :=
-    ring_two_eigenvector_admissible_witness spec m hrm n hn1 hn g l hgap
-  exact ⟨twoVecCompressionChoi 0 (by nlinarith) ψ, hadm⟩
-
-/-! ### Part 3B: Diagonal weak-* compactness & ground-state proof for admissible `ν_m` (TeX 1170–1179) -/
+/-! ### Part 3B: Diagonal weak-* compactness & ground-state proof for admissible `ν_m` -/
 
 /-- Restrict a `2×2`-valued UCP Choi matrix from `len` sites to the subinterval `[off, off + sub)`. -/
 def restrictChoi {d sub len : ℕ} (off : ℕ) (hbound : off + sub ≤ len)
@@ -3108,7 +2954,7 @@ def matrixMapOfConsistentChoi {d : ℕ}
       rw [← embedSubinterval_conjTranspose, applyUCPChoi_conjTranspose (hC_ucp _).1.isHermitian]
     map_pos := fun a m A hA => by
       refine applyUCPChoi_posSemidef (hC_ucp _).1 ?_
-      -- `embedSubinterval` of a PSD matrix is PSD (since `A = Bᴴ * B` via spectral decomp)!
+      -- `embedSubinterval` of a PSD matrix is PSD (since `A = Bᴴ * B` via spectral decomp)
       let hH := hA.isHermitian
       let U : LocalObs d m := (hH.eigenvectorUnitary : LocalObs d m)
       have hst : A = U * Matrix.diagonal (fun k => ((hH.eigenvalues k : ℝ) : ℂ)) * Uᴴ := by
@@ -3421,7 +3267,7 @@ private theorem groundState_comm_zero_of_local_kraus_ineq (spec : SpinChainSpec)
 
 /-- Pure fixed-interval calculus criterion for `IsGroundState`:
 if an `InfiniteLineState spec.d` has nonnegative real energy shift under every 2-Kraus unital
-channel on every finite interval `[a, a + len)`, then it satisfies `IsGroundState spec ω`! -/
+channel on every finite interval `[a, a + len)`, then it satisfies `IsGroundState spec ω`. -/
 theorem groundState_of_local_kraus_ineq (spec : SpinChainSpec) (ω : InfiniteLineState spec.d)
     (hvar : ∀ (a : ℤ) (len : ℕ) (K : Fin 2 → LocalObs spec.d len),
       (∑ s : Fin 2, (K s)ᴴ * K s = 1) →
@@ -3437,7 +3283,7 @@ theorem groundState_of_local_kraus_ineq (spec : SpinChainSpec) (ω : InfiniteLin
     intro a m A B
     have := ω.map_add a m (A - B) B
     rw [sub_add_cancel] at this; exact eq_sub_of_add_eq this.symm
-  -- For any `X : LocalObs spec.d len`, prove `(localEnergy).im = 0` and `0 ≤ (localEnergy).re`!
+  -- For any `X : LocalObs spec.d len`, prove `(localEnergy).im = 0` and `0 ≤ (localEnergy).re`
   intro a len X
   let a' : ℤ := a - ↑(spec.r - 1)
   let L' : ℕ := (spec.r - 1) + len + (spec.r - 1)
@@ -3468,7 +3314,7 @@ theorem groundState_of_local_kraus_ineq (spec : SpinChainSpec) (ω : InfiniteLin
     change (ω.eval a' L' (Xeᴴ * localCommutator spec len X)).im = 0
     linarith
   refine ⟨him_zero, ?_⟩
-  -- Part B: 2-Kraus spectral variation `K 0 = t • X`, `K 1 = U diag(√(1 - t^2 λ)) Uᴴ` (`t → 0+`)!
+  -- Part B: 2-Kraus spectral variation `K 0 = t • X`, `K 1 = U diag(√(1 - t^2 λ)) Uᴴ` (`t → 0+`)
   let U : LocalObs spec.d len := (hY_herm.eigenvectorUnitary : LocalObs spec.d len)
   have hU1 : U * Uᴴ = 1 := Matrix.mem_unitaryGroup_iff.mp hY_herm.eigenvectorUnitary.property
   have hU2 : Uᴴ * U = 1 := Matrix.mem_unitaryGroup_iff'.mp hY_herm.eigenvectorUnitary.property
@@ -3702,7 +3548,7 @@ theorem groundState_of_local_kraus_ineq (spec : SpinChainSpec) (ω : InfiniteLin
     dsimp only [Function.comp_def]
     rw [ω.map_smul, Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im, zero_mul, sub_zero]
     exact mul_nonneg (inv_nonneg.mpr (sq_nonneg t)) hv
-  -- Relate `Xeᴴ * H * Xe - (1/2) ((Xeᴴ Xe) H + H (Xeᴴ Xe))` to `localEnergy` using `hcomm_Y`!
+  -- Relate `Xeᴴ * H * Xe - (1/2) ((Xeᴴ Xe) H + H (Xeᴴ Xe))` to `localEnergy` using `hcomm_Y`
   have hrel :
       ω.eval a' L' (Xeᴴ * H * Xe - ((1 / 2 : ℝ) : ℂ) • ((Xeᴴ * Xe) * H + H * (Xeᴴ * Xe))) =
       localEnergy spec ω a len X := by
@@ -3981,14 +3827,14 @@ private theorem extendChannelId_local_kraus_eq (spec : SpinChainSpec) (a : ℤ) 
       rw [Finset.sum_comm, ← Finset.sum_sub_distrib]
     exact hRHS_eq.symm
 
-/-- **Diagonal compactness & ground-state theorem for admissible `ν_m` (TeX 1170–1179):**
+/-- **Diagonal compactness & ground-state theorem for admissible `ν_m`:**
 Given perturbed interactions `pSeq k → spec.p`, scales `mSeq k → ∞` (`spec.r ≤ mSeq k`),
 and admissible `2×2` UCP Choi maps `νSeq k` satisfying `AdmissibleNu spec.d spec.r (mSeq k) spec.hr (hm_ge k) (pSeq k) l (νSeq k)`,
 there exist a strictly increasing subsequence `φ` and a limit `MatrixValuedLineMap spec.d` `ν_∞` such that:
 1. For every `K : ℕ` and `A : LocalObs spec.d (2*K + 1)`, the restricted `2×2` matrices
    `applyUCPChoi (νSeq (φ k)) (embedSubinterval (2 * mSeq (φ k) - K) _ A)` converge to
    `ν_∞.eval (-K) (2*K + 1) A`;
-2. Both diagonal states `ν_∞.diagState 0` and `ν_∞.diagState 1` satisfy `IsGroundState spec`! -/
+2. Both diagonal states `ν_∞.diagState 0` and `ν_∞.diagState 1` satisfy `IsGroundState spec`. -/
 theorem nu_limit_diagonals_groundState (spec : SpinChainSpec) (l : ℝ)
     (mSeq : ℕ → ℕ) (hm_ge : ∀ k, spec.r ≤ mSeq k) (hm_top : Tendsto mSeq atTop atTop)
     (pSeq : ℕ → LocalObs spec.d spec.r)
@@ -4079,7 +3925,7 @@ theorem nu_limit_diagonals_groundState (spec : SpinChainSpec) (l : ℝ)
     filter_upwards [Filter.tendsto_atTop.mp hm_sub K] with k hk
     change applyUCPChoi (C_seq K (φ k)) A = _
     simp only [C_seq, dif_pos hk, applyUCPChoi_restrictChoi]
-  -- Step 2: Prove `IsGroundState spec (ν_inf.diagState i)` for each `i : Fin 2` using `groundState_of_local_kraus_ineq`!
+  -- Step 2: Prove `IsGroundState spec (ν_inf.diagState i)` for each `i : Fin 2` using `groundState_of_local_kraus_ineq`
   have hgs : ∀ i : Fin 2, IsGroundState spec (ν_inf.diagState i) := by
     intro i
     refine groundState_of_local_kraus_ineq spec (ν_inf.diagState i) (fun a len K_op hK_unital => ?_)

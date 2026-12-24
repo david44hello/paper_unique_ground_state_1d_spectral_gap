@@ -2,8 +2,8 @@
 module
 
 public import UniqueGroundState1DSpectralGap.Proofs.Sec4_Twirl
-public import Mathlib.Analysis.Matrix.Spectrum
 public import Mathlib.Analysis.Matrix.PosDef
+public import Mathlib.Analysis.Matrix.Spectrum
 
 @[expose] public section
 

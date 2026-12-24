@@ -1,8 +1,8 @@
 -- Copyright (C) Dave Goel 2026--now. Licensed under the Apache License 2.0; see LICENSE.
 module
 
-public import UniqueGroundState1DSpectralGap.Proofs.Sec5_EndToEnd
 public import UniqueGroundState1DSpectralGap.Proofs.Sec2_DoubledDefectCompression
+public import UniqueGroundState1DSpectralGap.Proofs.Sec5_EndToEnd
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 
 @[expose] public section
@@ -11,39 +11,17 @@ namespace UniqueGroundState1DSpectralGap
 
 open scoped BigOperators Matrix ComplexOrder
 
-/-! ## Section 5 Uniform Dyadic-Scale Family Bridge into `LiZouDisentanglingInput.truncated_periodic_circuits`
-
-Proves **100% unconditionally in pure Mathlib** (zero external inputs):
-1. **Interior-gate equivalence → `AgreesOnRegion` (`agreesOnRegion_of_interior_gates_perm`):**
-   Using `Sec5_EndToEnd.gate_arc_subset_twoBlockNeighborhood`, proves that whenever two
-   `RingGateLayer`s on `L = b * Lblocks` (`2 ≤ w0`, `w0 + m + 2 ≤ Lblocks`) have all gate lengths
-   `≤ b` and agree (up to permutation) on all gates contained inside the 2-block-padded seam-free
-   interior `windowNeighborhood b Lblocks m w0 (2 * b)`, they satisfy `AgreesOnRegion` on the
-   1-block enlargement `windowNeighborhood b Lblocks m w0 b` (covering every touching gate).
-2. **Automatic doubled-ring spectral gap (`doubled_ring_gap_posSemidef`):**
-   Proves `doubledRingHamiltonian spec L hL = H_L ⊗ 1 + 1 ⊗ H_L.map star` sitewise, and shows
-   that for ANY unitary `T_L` whose conjugated shifted Hamiltonian
-   `K_L = T_L * (H_L^{dbl} - 2 E_L • 1) * T_Lᴴ` kills `|vac⟩` (`∀ σ, K_L σ vac = 0`), any
-   strictly positive lower bound `0 < g₁ ≤ ringUntwistedGap spec L hL1` AUTOMATICALLY implies
-   `(K_L - g₁ • (1 - microVacProj)).PosSemidef`!
-3. **Uniform dyadic-scale instantiation (`truncated_periodic_circuits_of_uniform_lizou_family`):**
-   Conditional on a single uniform Li–Zou (90)+(156) source family (`UniformLiZouFamily spec g₁ N₀`)
-   across dyadic scales `s_k = 2^k * r₀`, automatically derives `M_p`,
-   `C_M = max 1 (12 * C_b * M_p)`, the dyadic restart `r₀' = 2 ^ N₀ * r₀`, ring-length eligibility
-   `L ≥ N₀`, gate agreement, doubled-ring gap, and discharges the exact conclusion of
-   `LiZouDisentanglingInput.truncated_periodic_circuits`.
-4. **Li–Zou `448s` bulk / `486s` seam-strip specialization (`uniformLiZouFamily_of_lizou_448s_486s_periodic_bulk`):**
-   Derives the interior-gate permutation required by `UniformLiZouFamily` (instead of assuming it!)
-   whenever `b` is a fixed multiple of `448 * s` exceeding `486 * s` (e.g. `b = 2 * 448 * s = 896 * s`)
-   and each layer of the truncated circuit `V_layers` agrees with the periodic bulk circuit
-   `circ₀.layers` on all gates disjoint from the exceptional seam strip `[0, 486 * s)`. -/
+/-! Proves gate agreement and doubled-ring gap bounds. Derives circuit bounds from a dyadic family and a ring gap bound.
+Main results: `agreesOnRegion_of_interior_gates_perm`, `doubled_ring_gap_posSemidef`,
+`truncated_periodic_circuits_of_uniform_lizou_family`, and
+`uniformLiZouFamily_of_lizou_448s_486s_periodic_bulk`. -/
 
 /-! ### Part 1: Interior-Gate Permutation Equivalence → `AgreesOnRegion` -/
 
 /-- If every gate in `L₁` and `L₂` has length `≤ b` (`1 ≤ b`, `2 ≤ w0`, `w0 + m + 2 ≤ Lblocks`),
 and `L₁, L₂` have the same sublist of gates (up to permutation) among those contained inside the
 2-block-padded interior `windowNeighborhood b Lblocks m w0 (2 * b)`, then `L₁.AgreesOnRegion L₂`
-holds on the 1-block enlargement `windowNeighborhood b Lblocks m w0 b`! -/
+holds on the 1-block enlargement `windowNeighborhood b Lblocks m w0 b`. -/
 theorem agreesOnRegion_of_interior_gates_perm {dDbl b Lblocks m w0 : ℕ}
     (hb : 1 ≤ b) (hw0_lo : 2 ≤ w0) (hw0_hi : w0 + m + 2 ≤ Lblocks)
     (L₁ L₂ : RingGateLayer dDbl (b * Lblocks)
@@ -92,7 +70,7 @@ theorem agreesOnRegion_of_interior_gates_perm {dDbl b Lblocks m w0 : ℕ}
 /-- **Automatic doubled-ring gap lower bound (`doubled_ring_gap_posSemidef`):**
 Whenever `0 < g₁ ≤ ringUntwistedGap spec L hL1` and `T_L` is a unitary whose conjugated shifted
 doubled-ring Hamiltonian `K_L = T_L * (H_L^{dbl} - 2 E_L • 1) * T_Lᴴ` satisfies `∀ σ, K_L σ vac = 0`,
-`K_L` AUTOMATICALLY satisfies `(K_L - g₁ • (1 - microVacProj)).PosSemidef`! -/
+`K_L` automatically satisfies `(K_L - g₁ • (1 - microVacProj)).PosSemidef`. -/
 theorem doubled_ring_gap_posSemidef (spec : SpinChainSpec) (L : ℕ) (hL1 : 1 ≤ L)
     {g₁ : ℝ} (hg₁_pos : 0 < g₁) (hg₁_le : g₁ ≤ ringUntwistedGap spec L hL1)
     (T_L : LocalObs (spec.d * spec.d) L)
@@ -165,7 +143,7 @@ theorem doubled_ring_gap_posSemidef (spec : SpinChainSpec) (L : ℕ) (hL1 : 1 �
       hH.eigenvalues₀_antitone hk_le
     unfold ringUntwistedGap ringGap at hg₁_le
     linarith
-  -- Product orthonormal basis `w (i, j) σ = u i σ₁ * star (u j σ₂)` on `Fin L → Fin (d*d)`!
+  -- Product orthonormal basis `w (i, j) σ = u i σ₁ * star (u j σ₂)` on `Fin L → Fin (d*d)`
   let equiv := doubledRingConfigEquiv spec.d L
   let w : Fin N × Fin N → (Fin L → Fin (spec.d * spec.d)) → ℂ :=
     fun p σ => u p.1 (equiv σ).1 * star (u p.2 (equiv σ).2)
@@ -252,7 +230,7 @@ theorem doubled_ring_gap_posSemidef (spec : SpinChainSpec) (L : ℕ) (hL1 : 1 �
         · intro h; exact absurd (Finset.mem_univ _) h
       rw [hA, hB]; push_cast; ring
     rw [hmul]; push_cast; ring
-  -- Orthonormal expansion of any vector `φ : (Fin L → Fin (d*d)) → ℂ` in `{w p}` via `Matrix.mul_eq_one_comm`!
+  -- Orthonormal expansion of any vector `φ : (Fin L → Fin (d*d)) → ℂ` in `{w p}` via `Matrix.mul_eq_one_comm`
   have hw_span : ∀ φ : (Fin L → Fin (spec.d * spec.d)) → ℂ,
       φ = ∑ p : Fin N × Fin N, (star (w p) ⬝ᵥ φ) • w p := by
     let e2 : (Fin L → Fin (spec.d * spec.d)) ≃ (Fin N × Fin N) :=
@@ -292,7 +270,7 @@ theorem doubled_ring_gap_posSemidef (spec : SpinChainSpec) (L : ℕ) (hL1 : 1 �
     refine Finset.sum_congr rfl (fun p _ => ?_)
     rw [Finset.sum_mul, ← Equiv.sum_comp e2.symm]
     refine Finset.sum_congr rfl (fun q _ => by ring)
-  -- Helper: `star (T_Lᴴ *ᵥ a) ⬝ᵥ (M *ᵥ (T_Lᴴ *ᵥ b)) = star a ⬝ᵥ ((T_L * M * T_Lᴴ) *ᵥ b)`!
+  -- Helper: `star (T_Lᴴ *ᵥ a) ⬝ᵥ (M *ᵥ (T_Lᴴ *ᵥ b)) = star a ⬝ᵥ ((T_L * M * T_Lᴴ) *ᵥ b)`
   have hquad_T : ∀ (M : LocalObs (spec.d * spec.d) L)
       (a b : (Fin L → Fin (spec.d * spec.d)) → ℂ),
       star (T_Lᴴ *ᵥ a) ⬝ᵥ (M *ᵥ (T_Lᴴ *ᵥ b)) = star a ⬝ᵥ ((T_L * M * T_Lᴴ) *ᵥ b) := by
@@ -328,7 +306,7 @@ theorem doubled_ring_gap_posSemidef (spec : SpinChainSpec) (L : ℕ) (hL1 : 1 �
       rw [Finset.sum_mul, Finset.sum_mul, Finset.mul_sum]
       refine Finset.sum_congr rfl (fun k _ => by ring)
     exact hL.trans hR.symm
-  -- Quadratic form of `H_L^{dbl} - 2 E_L • 1` in the `w` basis!
+  -- Quadratic form of `H_L^{dbl} - 2 E_L • 1` in the `w` basis
   have hquad_dbl : ∀ φ : (Fin L → Fin (spec.d * spec.d)) → ℂ,
       star φ ⬝ᵥ ((doubledRingHamiltonian spec L hL - ((2 * E_L : ℝ) : ℂ) • 1) *ᵥ φ) =
         ((∑ p : Fin N × Fin N, ((lam p.1 - E_L) + (lam p.2 - E_L)) * ‖star (w p) ⬝ᵥ φ‖ ^ 2 : ℝ) : ℂ) := by
@@ -356,7 +334,7 @@ theorem doubled_ring_gap_posSemidef (spec : SpinChainSpec) (L : ℕ) (hL1 : 1 �
     have hconj : star φ ⬝ᵥ w p = star (star (w p) ⬝ᵥ φ) := by
       simp only [dotProduct, Pi.star_apply, star_sum, star_mul, star_star]
     rw [hconj, mul_comm, Complex.star_def, Complex.conj_mul', ← Complex.ofReal_pow]
-  -- Step 1: Identify `v_vac := T_Lᴴ *ᵥ e_vac` as a phase multiple of `w (k₀, k₀)`!
+  -- Step 1: Identify `v_vac := T_Lᴴ *ᵥ e_vac` as a phase multiple of `w (k₀, k₀)`
   let vac : Fin L → Fin (spec.d * spec.d) := fun _ => ⟨0, hdDbl⟩
   let evac : (Fin L → Fin (spec.d * spec.d)) → ℂ := Pi.single vac 1
   let v_vac : (Fin L → Fin (spec.d * spec.d)) → ℂ := T_Lᴴ *ᵥ evac
@@ -405,7 +383,7 @@ theorem doubled_ring_gap_posSemidef (spec : SpinChainSpec) (L : ℕ) (hL1 : 1 �
     · exact (sq_eq_one_iff.mp h1.symm).resolve_right (by linarith [norm_nonneg (star (w (k₀, k₀)) ⬝ᵥ v_vac)])
     · intro p _ hp; rw [hv_coeff_zero p hp, norm_zero, zero_pow (by norm_num)]
     · intro h; exact absurd (Finset.mem_univ _) h
-  -- Step 2: Check `PosSemidef` of `K_L - g₁ • (1 - microVacProj)`!
+  -- Step 2: Check `PosSemidef` of `K_L - g₁ • (1 - microVacProj)`
   have hHdbl_herm : (doubledRingHamiltonian spec L hL).IsHermitian := by
     unfold doubledRingHamiltonian
     rw [Matrix.IsHermitian, Matrix.conjTranspose_sum]
@@ -508,16 +486,20 @@ theorem doubled_ring_gap_posSemidef (spec : SpinChainSpec) (L : ℕ) (hL1 : 1 �
     · linarith [hlam_ge p.1, hlam_gap p.2 h2]
   nlinarith [sq_nonneg ‖star (w p) ⬝ᵥ φ‖]
 
-/-! ### Part 3: Uniform Li–Zou (90)+(156) Source Family → `LiZouDisentanglingInput.truncated_periodic_circuits` -/
+/-! Defines `UniformLiZouFamily` with uniform estimates, block sizes, gate support, and interior matching
+at dyadic scales. -/
 
-/-- **Single uniform Li–Zou (90)+(156) dyadic source family (`s_k = 2^k * r₀`):**
-Captures ONLY the external cited theorem data from Li–Zou (`arXiv:2611.06528v1`, p. 38 eq. (90)
-& Thm. VI.1 eq. (156)) strictly along the dyadic scale sequence `s_k = 2^k * r₀` (`k : ℕ`), at
-uniform constants `(κ, C₁, c₁, C_b, r₀)` with `κ > 0`, using ONE disentangling unitary `T_L`
-and ONE truncated seam-free circuit `V_layers` at each dyadic scale (`m = s_k^2`,
-`L = circ₀.b * (4 * m + 10)`). Window placement uses `w0 = 3` so the 2-block-padded interior
+/-- **Intermediate dyadic-scale family (`s_k = 2^k * r₀`):**
+Intermediate family that combines the cited Li–Zou estimates (`arXiv:2611.06528v1`, PDF p. 38
+eq. (90) & Thm. VI.1 eq. (156)) with the block-size, support, and interior-matching conditions
+used here along the dyadic scale sequence `s_k = 2^k * r₀` (`k : ℕ`), at uniform constants
+`(κ, C₁, c₁, C_b, r₀)` with `κ > 0`. For each dyadic scale `s = 2^k * r₀` satisfying `N₀ ≤ s`,
+it supplies a periodic bulk circuit `circ₀`, a disentangling unitary `T_L`, and a ring circuit
+`V_layers` (`m = s^2`, `L = circ₀.b * (4 * m + 10)`, which may carry exceptional seam gates while
+agreeing on the specified interior window data; no uniqueness of witnesses is asserted). Window
+placement uses `w0 = 3` so the 2-block-padded interior
 `windowNeighborhood circ₀.b (4 * m + 10) m 3 (2 * circ₀.b) = [b, (m + 5) * b)` stays strictly
-away from BOTH the left seam `[0, b)` and right seam `[(m + 5) * b, (4 * m + 10) * b)`. -/
+away from both the left seam `[0, b)` and right seam `[(m + 5) * b, (4 * m + 10) * b)`. -/
 structure UniformLiZouFamily (spec : SpinChainSpec) (g₁ : ℝ) (N₀ : ℕ) where
   κ : ℝ
   C₁ : ℝ
@@ -566,12 +548,8 @@ structure UniformLiZouFamily (spec : SpinChainSpec) (g₁ : ℝ) (N₀ : ℕ) wh
         ((η : ℂ) • (1 : LocalObs (spec.d * spec.d) L) - (A_z - B_z)).PosSemidef ∧
         ((η : ℂ) • (1 : LocalObs (spec.d * spec.d) L) + (A_z - B_z)).PosSemidef)
 
-/-- **Full Section 5 Dyadic-Family Discharge (`truncated_periodic_circuits_of_uniform_lizou_family`):**
-Discharges the EXACT obligation of `LiZouDisentanglingInput.truncated_periodic_circuits` from a
-single dyadic `UniformLiZouFamily spec g₁ N₀` — selecting a dyadic starting scale
-`r₀' = 2 ^ N₀ * fam.r₀` so every `2 ^ j * max 2 r₀' = 2 ^ (j + N₀) * fam.r₀` stays strictly inside
-the source dyadic sequence `2^k * fam.r₀`, with seam-free window `w0 = 3` (`[b, (m + 5)*b)`),
-automatic `M_p`, `C_M = max 1 (12 * C_b * M_p)`, `AgreesOnRegion`, and doubled-ring gap! -/
+/-- Derives bounds for truncated periodic circuits from `UniformLiZouFamily` and a positive eventual ring gap bound.
+Chooses a dyadic starting scale and derives gate agreement and a doubled-ring gap bound. -/
 theorem truncated_periodic_circuits_of_uniform_lizou_family (spec : SpinChainSpec)
     {g₁ : ℝ} (hg₁_pos : 0 < g₁) {N₀ : ℕ}
     (hring : ∀ (n : ℕ) (hn : 1 ≤ n), N₀ ≤ n → g₁ ≤ ringUntwistedGap spec n hn)
@@ -789,14 +767,15 @@ theorem truncated_periodic_circuits_of_uniform_lizou_family (spec : SpinChainSpe
 
 /-! ### Part 4: Li–Zou `448s` Periodic Bulk + `486s` Seam-Strip Specialization (Deriving Interior Gate Matching) -/
 
--- `seamStrip` is defined in `Defs/ExternalInputs.lean`.
+-- Derives interior-gate permutation from gate agreement outside the seam strip.
+-- Assumes the seam width is at most the block size and the ring has enough blocks.
 
-/-- **Pure-Mathlib Interior Permutation from Bulk Agreement Outside the Two-Sided Seam Strip:**
+/-- **Interior Permutation from Bulk Agreement Outside the Two-Sided Seam Strip:**
 Whenever `seamWidth ≤ b` (e.g. `486 * s ≤ 7616 * s = b`) and `m + 6 ≤ Lblocks`, the
 2-block-padded interior `windowNeighborhood b Lblocks m 3 (2 * b) = [b, (m + 5) * b)` is
-strictly disjoint from BOTH sides of the seam strip `[0, seamWidth) ∪ [L - seamWidth, L)`.
+strictly disjoint from both sides of the seam strip `[0, seamWidth) ∪ [L - seamWidth, L)`.
 Hence if `L₁` and `L₂` agree up to permutation on all gates disjoint from `seamStrip`, they
-AUTOMATICALLY agree up to permutation on all gates contained in `windowNeighborhood b Lblocks m 3 (2 * b)`! -/
+automatically agree up to permutation on all gates contained in `windowNeighborhood b Lblocks m 3 (2 * b)`. -/
 theorem interior_gates_perm_of_bulk_outside_seam {dDbl b Lblocks m seamWidth : ℕ}
     (hb : 1 ≤ b) (hseam : seamWidth ≤ b) (hLblocks : m + 6 ≤ Lblocks)
     (L₁ L₂ : RingGateLayer dDbl (b * Lblocks)
@@ -848,10 +827,10 @@ theorem interior_gates_perm_of_bulk_outside_seam {dDbl b Lblocks m seamWidth : �
 
 /-- **Specialization of Li–Zou `448s` periodic bulk + `486s` seam strip → `UniformLiZouFamily`:**
 Given a fixed multiple `q ≥ 2` of the `448 * s` bulk period (so `b = q * (448 * s) ≥ 896 * s > 486 * s`
-strictly clears the `486 * s` exceptional seam strip of Li–Zou p. 50!), and truncated ring
+strictly clears the `486 * s` exceptional seam strip of Li–Zou p. 50), and truncated ring
 circuits `V_layers` agreeing with `circ₀.layers` on all gates disjoint from `seamStrip L (486 * s)`,
-AUTOMATICALLY derives `b ≤ (448 * q) * s`, seam clearance `486 * s ≤ b`, and the interior-gate
-permutation required by `UniformLiZouFamily spec g₁ N₀`! -/
+automatically derives `b ≤ (448 * q) * s`, seam clearance `486 * s ≤ b`, and the interior-gate
+permutation required by `UniformLiZouFamily spec g₁ N₀`. -/
 noncomputable def uniformLiZouFamily_of_lizou_448s_486s_periodic_bulk
     (spec : SpinChainSpec) (g₁ : ℝ) (N₀ : ℕ)
     (κ C₁ c₁ : ℝ) (q r₀ : ℕ)

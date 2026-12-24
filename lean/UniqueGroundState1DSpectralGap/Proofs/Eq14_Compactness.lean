@@ -1,9 +1,9 @@
 -- Copyright (C) Dave Goel 2026--now. Licensed under the Apache License 2.0; see LICENSE.
 module
 
-public import UniqueGroundState1DSpectralGap.Defs.ExternalInputs
-public import Mathlib.Analysis.Matrix.Spectrum
+public import UniqueGroundState1DSpectralGap.Defs.Copies
 public import Mathlib.Analysis.Matrix.PosDef
+public import Mathlib.Analysis.Matrix.Spectrum
 public import Mathlib.Topology.MetricSpace.ProperSpace.Real
 
 @[expose] public section
@@ -15,24 +15,24 @@ open Filter Topology
 
 /-! ## Section 6 Eq. (14) Finite Variational Inequality & Diagonal Compactness
 
-Unconditional pure-Mathlib proofs (zero external inputs):
+This file proves:
 1. Density-matrix trace expectation `densityEval α A = Matrix.trace (α * A)` and its
    exact match with `InfiniteLineState.eval` and `stateDensityMatrix`.
 2. Finite-interval Eq. (14) variational inequality predicate `SatisfiesEq14`.
 3. `line_state_satisfies_eq14`: any infinite-line ground state `ω` with `u ≤ bulkGap spec ω`
    satisfies `SatisfiesEq14` on `I = [-2m, 2m]` for every `m ≥ spec.r`.
-4. `ring_marginal_satisfies_eq14`: for ANY `m ≥ spec.r`, ANY `n` with `4 * m + 2 * spec.r + 1 ≤ n`
-   (in particular `16 * (m + 1) ^ 2 ≤ n`), ANY twist `g : OnSiteSymmetry spec`, and ANY `u ≤ ringGap spec n hn g`,
+4. `ring_marginal_satisfies_eq14`: for any `m ≥ spec.r`, any `n` with `4 * m + 2 * spec.r + 1 ≤ n`
+   (in particular `16 * (m + 1) ^ 2 ≤ n`), any twist `g : OnSiteSymmetry spec`, and any `u ≤ ringGap spec n hn g`,
    the reduced density matrix of a ground vector of `H_{n,g}` on an interval of length `4 * m + 1`
    away from the twist cut satisfies `SatisfiesEq14` at `u`.
 5. `diagonal_compactness_eq14`: if `pSeq k → spec.p` and density matrices `α_k` on `[-2 m_k, 2 m_k]`
    (with `m_k → ∞`) satisfy `SatisfiesEq14` at `u ≥ 0`, then diagonal extraction yields an
    `ω₀ : InfiniteLineState spec.d` satisfying `IsGroundState spec ω₀` and `u ≤ bulkGap spec ω₀`.
-6. Unconditional corollaries:
-   - `ringGap_upper_unconditional`: under uniqueness, `∀ u > bulkGap spec ω, ∃ N₀, ∀ n ≥ N₀, ∀ g, ringGap < u`.
-   - `zero_gap_variational_unconditional`: discharges `thm_3_1_twisted_ring_convergence_zero` unconditionally!
-   - `periodic_ring_limit_groundState`: uniform spacing `≥ δ` on rings divisible by `b` unconditionally
-     yields an infinite-line ground state `ω` with `δ ≤ bulkGap spec ω`! -/
+6. Corollaries:
+   - `ringGap_upper_unconditional`: for a ground state `ω`, assuming `HasUniqueGroundState spec`, `0 ≤ u`, and `bulkGap spec ω < u`, `∃ N₀, ∀ n ≥ N₀, ∀ g, ringGap spec n hn g < u`.
+   - `zero_gap_variational_unconditional`: Theorem 3.1 for a unique ground state with gap zero.
+   - `periodic_ring_limit_groundState`: for `1 ≤ b` and `0 < δ`, eventual spacing `≥ δ` on `b`-divisible rings
+     yields an infinite-line ground state `ω` with `δ ≤ bulkGap spec ω` (without uniqueness). -/
 
 /-! ### Part 1: Density matrices, trace expectations, and entry bounds -/
 
@@ -344,8 +344,6 @@ theorem localVariance_nonneg {d : ℕ} (ω : InfiniteLineState d) (a : ℤ) (m :
   simp only [Complex.sub_re, Complex.ofReal_re] at hpos
   exact hpos
 
-/-! ### Part 2: Finite-interval Eq. (14) commutator and variational predicate -/
-
 /-! ### Part 3: `shiftEmbed` algebra and `line_state_satisfies_eq14` -/
 
 theorem shiftEmbed_conjTranspose {d leftPad len rightPad : ℕ} (A : LocalObs d len) :
@@ -593,7 +591,7 @@ theorem line_state_satisfies_eq14 (spec : SpinChainSpec) (ω : InfiniteLineState
               fun h => hL (hcond.mpr ⟨h1, fun k hk => h k hk⟩)
             rw [if_pos h1, if_neg h2]
           · rw [if_neg h1]
-      -- Combine via `Matrix.reindex`!
+      -- Combine via `Matrix.reindex`
       let eCfg : (Fin (pad + ((spec.r - 1) + (2 * m + 1) + (spec.r - 1)) + pad) → Fin spec.d) ≃
           (Fin (m + (2 * m + 1) + m) → Fin spec.d) :=
         Equiv.arrowCongr (finCongr hlen) (Equiv.refl (Fin spec.d))
@@ -834,7 +832,7 @@ theorem embedRingWindow_sum {d len n : ℕ} (off : ℕ) (hbound : off + len ≤ 
 
 /-- Reduced density matrix of a unit vector `v` on an `n`-site ring onto the `len`-site
 window `[off, off + len)`. -/
--- `vectorRingMarginal` is defined in `Defs/ExternalInputs.lean`.
+-- The marginal of a normalized ring vector on a window is a density matrix.
 
 theorem vectorRingMarginal_isDensityMatrix {d len n : ℕ} (off : ℕ) (hbound : off + len ≤ n)
     {v : (Fin n → Fin d) → ℂ} (hv : star v ⬝ᵥ v = 1) :
@@ -937,7 +935,7 @@ theorem densityEval_vectorRingMarginal {d len n : ℕ} (off : ℕ) (hbound : off
     arg 2; ext σ₁
     arg 2; ext env₁
     rw [Fintype.sum_prod_type]
-  -- For fixed `σ₁, env₁, σ₂`: the inner sum over `env₂` picks out ONLY `env₂ = env₁`!
+  -- For fixed `σ₁, env₁, σ₂`: the inner sum over `env₂` picks out only `env₂ = env₁`
   have hinner : ∀ σ₁ env₁ σ₂,
       ∑ env₂ : { k : Fin n // k.val < off ∨ off + len ≤ k.val } → Fin d,
         star (v (e (σ₁, env₁))) * (embedRingWindow off hbound A (e (σ₁, env₁)) (e (σ₂, env₂)) *
@@ -1155,7 +1153,7 @@ theorem ring_marginal_satisfies_eq14_witness (spec : SpinChainSpec)
       (Finset.univ : Finset (Fin (2 * m + spec.r))).map
         ⟨fun j => ⟨spec.r + (m - (spec.r - 1) + j.val), by have := j.isLt; have := spec.hr; omega⟩,
          fun j₁ j₂ h => Fin.ext (by have := congrArg Fin.val h; dsimp only at this; omega)⟩
-    -- All terms outside `active` commute with `XR`!
+    -- All terms outside `active` commute with `XR`
     have hzero_out : ∀ x : Fin n, x ∉ active →
         embedOnRing hn0 x (twistTerm spec n x g) * XR -
         XR * embedOnRing hn0 x (twistTerm spec n x g) = 0 := by
@@ -1224,7 +1222,7 @@ theorem ring_marginal_satisfies_eq14_witness (spec : SpinChainSpec)
     rw [← Finset.sum_subset (Finset.subset_univ active) (fun x _ hx => hzero_out x hx)]
     rw [Finset.sum_map]
     refine Finset.sum_congr rfl (fun j _ => ?_)
-    -- Show `embedOnRing hn0 x_j (twistTerm ... x_j g) = embedRingWindow spec.r hboundI (embedSubinterval ... spec.p)`!
+    -- Show `embedOnRing hn0 x_j (twistTerm ... x_j g) = embedRingWindow spec.r hboundI (embedSubinterval ... spec.p)`
     let xj : Fin n := ⟨spec.r + (m - (spec.r - 1) + j.val), by have := j.isLt; have := spec.hr; omega⟩
     have hterm : embedOnRing hn0 xj (twistTerm spec n xj g) =
         embedRingWindow spec.r hboundI (embedSubinterval (m - (spec.r - 1) + j.val) (commOnI_bound spec.hr hrm j) spec.p) := by
@@ -1329,7 +1327,7 @@ theorem ring_marginal_satisfies_eq14_witness (spec : SpinChainSpec)
       exact hgen v₀ w hv₀_unit
     rw [h1, h2, h3]
     simp only [Complex.sub_re, Complex.ofReal_re]
-  -- Compute `densityEval α (Xeᴴ * commOnI ...)` = `star φ ⬝ᵥ ((H - E₀ • 1) *ᵥ φ)`!
+  -- Compute `densityEval α (Xeᴴ * commOnI ...)` = `star φ ⬝ᵥ ((H - E₀ • 1) *ᵥ φ)`
   let E₀ : ℝ := ringGroundEnergy spec n hn g
   have hE_eq : densityEval α (Xeᴴ * commOnI spec.d spec.r m spec.hr hrm spec.p X) =
       star φ ⬝ᵥ ((H - (E₀ : ℂ) • (1 : LocalObs spec.d n)) *ᵥ φ) := by
@@ -1358,7 +1356,7 @@ theorem ring_marginal_satisfies_eq14_witness (spec : SpinChainSpec)
       rw [star_sub, star_smul, sub_dotProduct, smul_dotProduct, h0, smul_zero, sub_zero,
         ← Matrix.mulVec_mulVec, Matrix.dotProduct_mulVec, Matrix.star_mulVec]
     exact hfin XR (H * XR - XR * H) v₀ c hvan
-  -- Spectral lower bound on `star φ ⬝ᵥ ((H - E₀ • 1) *ᵥ φ)` since `φ ⊥ v₀`!
+  -- Spectral lower bound on `star φ ⬝ᵥ ((H - E₀ • 1) *ᵥ φ)` since `φ ⊥ v₀`
   have hHshift_herm : (H - (E₀ : ℂ) • (1 : LocalObs spec.d n)).IsHermitian := by
     rw [Matrix.IsHermitian, Matrix.conjTranspose_sub, Matrix.conjTranspose_smul,
       Matrix.conjTranspose_one, Complex.star_def, Complex.conj_ofReal, hH.eq]
@@ -1479,7 +1477,7 @@ theorem shiftEmbed_eq_embedSubinterval {d l m r : ℕ} (A : LocalObs d m) :
     shiftEmbed l m r A = embedSubinterval l (by omega : l + m ≤ l + m + r) A := rfl
 
 /-- Composition of two `embedSubinterval` calls collapses to a single `embedSubinterval` —
-ZERO `Matrix.reindex` needed anywhere! -/
+`Matrix.reindex` is not needed. -/
 theorem embedSubinterval_comp {d l₁ l₂ l₃ : ℕ}
     (off₁ : ℕ) (h₁ : off₁ + l₁ ≤ l₂) (off₂ : ℕ) (h₂ : off₂ + l₂ ≤ l₃)
     (A : LocalObs d l₁) :
@@ -1516,7 +1514,7 @@ theorem embedSubinterval_comp {d l₁ l₂ l₃ : ℕ}
       rw [if_pos ha, if_neg hb]
     · rw [if_neg ha]
 
-/-- Disjoint subintervals commute! -/
+/-- Disjoint subintervals commute. -/
 theorem embedSubinterval_comm_of_disjoint {d l₁ l₂ n : ℕ}
     (off₁ : ℕ) (h₁ : off₁ + l₁ ≤ n) (off₂ : ℕ) (h₂ : off₂ + l₂ ≤ n)
     (hdisj : off₁ + l₁ ≤ off₂ ∨ off₂ + l₂ ≤ off₁)
@@ -1859,7 +1857,7 @@ private theorem diagonal_subseq_compact {α : ℕ → Type*} [∀ K, MetricSpace
   exact hN₀ (g n) (le_trans hnN (hg.id_le n))
 
 /-- Construct an `InfiniteLineState d` from a consistent sequence of density matrices `ρ K`
-on `[-K, K]` (length `2*K + 1`), using `embedSubinterval` directly (zero `Matrix.reindex`!). -/
+on `[-K, K]` (length `2*K + 1`), using `embedSubinterval` directly (zero `Matrix.reindex`). -/
 def stateOfConsistentDensities {d : ℕ}
     (ρ : ∀ K : ℕ, LocalObs d (2 * K + 1))
     (hρ_dens : ∀ K, IsDensityMatrix (ρ K))
@@ -1900,7 +1898,7 @@ def stateOfConsistentDensities {d : ℕ}
       ext σ τ; simp [embedSubinterval, hoff] }
 
 /-- Evaluation of `stateOfConsistentDensities` on any interval inside `[-K, K]` equals
-`densityEval (ρ K)` on the `embedSubinterval` lift! -/
+`densityEval (ρ K)` on the `embedSubinterval` lift. -/
 theorem stateOfConsistentDensities_eval_eq {d : ℕ}
     (ρ : ∀ K : ℕ, LocalObs d (2 * K + 1))
     (hρ_dens : ∀ K, IsDensityMatrix (ρ K))
@@ -1931,10 +1929,10 @@ theorem stateOfConsistentDensities_eval_eq {d : ℕ}
 /-- **Diagonal weak-* compactness for Eq. (14) preserving the actual subsequence `φ`:**
 Given `pSeq k → spec.p`, scales `mSeq k → ∞` (with `spec.r ≤ mSeq k`), and density matrices
 `αSeq k` on `[-2 mSeq k, 2 mSeq k]` satisfying `SatisfiesEq14 ... (pSeq k) (αSeq k) u` (`0 ≤ u`),
-returns an infinite-line ground state `ω₀` AND a strictly increasing subsequence `φ : ℕ → ℕ`
-such that `IsGroundState spec ω₀`, `u ≤ bulkGap spec ω₀`, AND for every fixed `m ≥ spec.r` the
+returns an infinite-line ground state `ω₀` and a strictly increasing subsequence `φ : ℕ → ℕ`
+such that `IsGroundState spec ω₀`, `u ≤ bulkGap spec ω₀`, and for every fixed `m ≥ spec.r` the
 shifted restricted marginals of `αSeq (φ (k + k₀))` satisfy `SatisfiesEq14` and converge to
-`stateDensityMatrix ω₀ (-(2 * m)) (m + (2 * m + 1) + m)` (binding `ω₀` to the exact subsequence!). -/
+`stateDensityMatrix ω₀ (-(2 * m)) (m + (2 * m + 1) + m)` (binding `ω₀` to the exact subsequence). -/
 theorem diagonal_compactness_eq14_with_subseq (spec : SpinChainSpec) (u : ℝ) (hu : 0 ≤ u)
     (mSeq : ℕ → ℕ) (hm_ge : ∀ k, spec.r ≤ mSeq k) (hm_top : Tendsto mSeq atTop atTop)
     (pSeq : ℕ → LocalObs spec.d spec.r) (hp_lim : Tendsto pSeq atTop (nhds spec.p))
@@ -2084,7 +2082,7 @@ theorem diagonal_compactness_eq14_with_subseq (spec : SpinChainSpec) (u : ℝ) (
       ext σ τ; simp [embedSubinterval, hoff]
     exact tendsto_nhds_unique (ht1.congr' hev) ht2
   let ω₀ := stateOfConsistentDensities ρ hρ_dens hρ_cons
-  -- Pass Eq. (14) to the limit for every local `(a, len, X)` using `embedSubinterval` directly!
+  -- Pass Eq. (14) to the limit for every local `(a, len, X)` using `embedSubinterval` directly
   have hω₀_eq14 : ∀ (a : ℤ) (len : ℕ) (X : LocalObs spec.d len),
       (localEnergy spec ω₀ a len X).im = 0 ∧
       u * localVariance ω₀ a len X ≤ (localEnergy spec ω₀ a len X).re := by
@@ -2198,7 +2196,7 @@ theorem diagonal_compactness_eq14_with_subseq (spec : SpinChainSpec) (u : ℝ) (
         change embedSubinterval (M - (spec.r - 1) + (lPad + j.val)) _ spec.p * XMe -
             XMe * embedSubinterval (M - (spec.r - 1) + (lPad + j.val)) _ spec.p = _
         rw [hteq]
-    -- For every `k` with `M ≤ mSeq (φ k)`, apply `hα_eq14 (φ k)` to `embedSubinterval (m_k - M) _ XM`!
+    -- For every `k` with `M ≤ mSeq (φ k)`, apply `hα_eq14 (φ k)` to `embedSubinterval (m_k - M) _ XM`
     obtain ⟨k₁, hk₁⟩ := (Filter.tendsto_atTop_atTop.mp hm_top) M
     have hfin_eq14 : ∀ k ≥ k₁,
         (densityEval (x K₀ (φ k)) (commK₀ (pSeq (φ k)))).im = 0 ∧
@@ -2281,7 +2279,7 @@ theorem diagonal_compactness_eq14_with_subseq (spec : SpinChainSpec) (u : ℝ) (
         rw [hteq]
       rw [hcomm_lift, hXbig_lift, hXX_lift]
       exact hstep
-    -- Pass to the limit `k → ∞`!
+    -- Pass to the limit `k → ∞`
     have hE_tend : Tendsto (fun k => densityEval (x K₀ (φ k)) (commK₀ (pSeq (φ k))))
         atTop (nhds (densityEval (ρ K₀) (commK₀ spec.p))) := by
       have hp_phi : Tendsto (fun k => pSeq (φ k)) atTop (nhds spec.p) :=
@@ -2596,11 +2594,11 @@ theorem diagonal_compactness_eq14 (spec : SpinChainSpec) (u : ℝ) (hu : 0 ≤ u
     diagonal_compactness_eq14_with_subseq spec u hu mSeq hm_ge hm_top pSeq hp_lim αSeq hα_dens hα_eq14
   exact ⟨ω₀, hgs, hgap⟩
 
-/-! ### Part 6: Four Unconditional Pure-Mathlib Corollaries -/
+/-! ### Part 6: Four corollaries -/
 
-/-- **Unconditional Corollary 1 (Finite Eq. (14) infeasibility under uniqueness):**
+/-- **Eq. (14) has no solution on a long window, under uniqueness:**
 If `spec` has a unique ground state `ω` and `bulkGap spec ω < u` (with `0 ≤ u`), then for some
-`m > spec.r`, NO density matrix on `m + (2 * m + 1) + m` sites satisfies Eq. (14) at `u`. -/
+`m > spec.r`, no density matrix on `m + (2 * m + 1) + m` sites satisfies Eq. (14) at `u`. -/
 theorem eq14_infeasible_of_unique_lt (spec : SpinChainSpec) (ω : InfiniteLineState spec.d)
     (hω : IsGroundState spec ω) (huniq : HasUniqueGroundState spec)
     (u : ℝ) (hu_nn : 0 ≤ u) (hu_gt : bulkGap spec ω < u) :
@@ -2625,9 +2623,9 @@ theorem eq14_infeasible_of_unique_lt (spec : SpinChainSpec) (ω : InfiniteLineSt
   rw [heq] at hgap_ge
   linarith
 
-/-- **Unconditional Corollary 2 (Uniform upper bound on twisted ring spacings under uniqueness):**
-Under uniqueness alone (NO operator-algebra or reconnection input), for every `u > bulkGap spec ω`,
-there exists `N₀` such that `ringGap spec n hn g < u` for all `n ≥ N₀` and EVERY twist `g`. -/
+/-- **Upper bound for the first spacings, uniform in the twist, under uniqueness:**
+For a ground state `ω`, assuming unrestricted uniqueness alone and `u ≥ 0` with `bulkGap spec ω < u`,
+there exists `N₀` such that `ringGap spec n hn g < u` for all `n ≥ N₀` and every twist `g`. -/
 theorem ringGap_upper_unconditional (spec : SpinChainSpec) (ω : InfiniteLineState spec.d)
     (hω : IsGroundState spec ω) (huniq : HasUniqueGroundState spec)
     (u : ℝ) (hu_nn : 0 ≤ u) (hu_gt : bulkGap spec ω < u) :
@@ -2642,7 +2640,7 @@ theorem ringGap_upper_unconditional (spec : SpinChainSpec) (ω : InfiniteLineSta
     ring_marginal_satisfies_eq14 spec m (le_of_lt hm_gt) n hn hsize g u hge
   exact hinf α hα_dens hα_eq14
 
-/-- **Unconditional Corollary 3 (Zero-gap case of Theorem 3.1 — ZERO external inputs):**
+/-- **Theorem 3.1 for gap zero:**
 If the infinite line has a unique ground state `ω` with `bulkGap spec ω = 0`, then `|ringGap spec n hn g| < ε`
 uniformly over all twists `g` for all sufficiently large `n`. -/
 theorem zero_gap_variational_unconditional (spec : SpinChainSpec) (ω : InfiniteLineState spec.d)
@@ -2656,9 +2654,9 @@ theorem zero_gap_variational_unconditional (spec : SpinChainSpec) (ω : Infinite
   rw [abs_of_nonneg (ringGap_nonneg spec n hn g)]
   exact hN₀ n hn hle g
 
-/-- **Unconditional Corollary 4 (Periodic ring lower bound yields an infinite-line ground state
-with bulk gap `≥ δ` AND preserves the actual ring-length subsequence `ψ`, unit ground eigenvectors
-`vSeq`, and exact marginal convergence).** -/
+/-- **A ground state of the line from rings (given `1 ≤ b`, `0 < δ`, and eventual `b`-divisible ring spacing
+`≥ δ`, yields an infinite-line ground state `ω` with `δ ≤ bulkGap spec ω` and preserves the
+block-count subsequence `ψ` (ring lengths `b * ψ k`), unit eigenvectors `vSeq`, and marginals).** -/
 theorem periodic_ring_limit_groundState_with_subseq (spec : SpinChainSpec)
     (b : ℕ) (hb : 1 ≤ b) (δ : ℝ) (hδ : 0 < δ) (N₀ : ℕ)
     (hper : ∀ (n : ℕ) (hn : 1 ≤ b * n), N₀ ≤ n → δ ≤ ringUntwistedGap spec (b * n) hn) :
@@ -2758,7 +2756,7 @@ theorem periodic_ring_limit_groundState_with_subseq (spec : SpinChainSpec)
   · simpa [hβ_eq k] using hβ k
   · simpa [hβ_eq] using htend
 
-/-- **Unconditional Corollary 4 (wrapper dropping subsequence).** -/
+/-- The same without the subsequence. -/
 theorem periodic_ring_limit_groundState (spec : SpinChainSpec)
     (b : ℕ) (hb : 1 ≤ b) (δ : ℝ) (hδ : 0 < δ)
     (hper : ∃ N₀ : ℕ, ∀ (n : ℕ) (hn : 1 ≤ b * n), N₀ ≤ n → δ ≤ ringUntwistedGap spec (b * n) hn) :

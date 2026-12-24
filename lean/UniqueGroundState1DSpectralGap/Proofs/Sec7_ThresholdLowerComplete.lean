@@ -1,7 +1,7 @@
 -- Copyright (C) Dave Goel 2026--now. Licensed under the Apache License 2.0; see LICENSE.
 module
 
-public import UniqueGroundState1DSpectralGap.Defs.ExternalInputs
+public import UniqueGroundState1DSpectralGap.Defs.Copies
 public import UniqueGroundState1DSpectralGap.Proofs.RCF_ThresholdLowerSemantics
 
 @[expose] public section
@@ -13,20 +13,26 @@ open Filter Topology
 
 /-! ## Section 7: Two-Copy Compactness, Sewing-Witness Completeness, and Finite Soundness Step
 
-Pure-Mathlib (zero external inputs) bridge connecting `canonicalEncodeThresholdLower`
+This file connects `canonicalEncodeThresholdLower`
 (`Proofs/RCF_ThresholdLowerSemantics.lean`) to the Section 7 mathematical theorems:
 1. Two-copy subinterval embedding (`embedTwoCopySub`), tensor products (`tensorTwoCopy`),
    partial trace (`restrictTwoCopy`), and `stateTensorChoi` restriction & Hermiticity.
 2. Scale-independent localization `localTwoWindowZ` proving that `twoWindowZ d r k m ... p X`
    equals `embedTwoCopySub (2 * m - (k + r)) _ (localTwoWindowZ d r k hr p X)` for all `m ≥ k + r`.
-3. `twoCopy_diagonal_compactness`: weak-* compactness of `AdmissibleEta` two-copy states
-   yielding the exact product state `ω ⊗ ω` under `HasUniqueGroundState spec` + `IsPureLineState ω`.
-4. `canonical_threshold_lower_complete_of_sewing_witness`: unconditional completeness of
-   `canonicalEncodeThresholdLower` given `IsPureLineState ω` and ANY local two-window sewing
-   witness `X` satisfying the strict `(tlParamA, tlParamC, tlParamE)` inequalities in `ω ⊗ ω`.
-5. `canonical_threshold_lower_soundness_step`: unconditional finite-dimensional extraction from
-   acceptance of `canonicalEncodeThresholdLower`, yielding explicit `(a, c, e)`, joint ring
-   eigenvectors `ψ`, `AdmissibleNu`, and all three `2×2` `PosDef` Rayleigh bounds. -/
+3. `twoCopy_diagonal_compactness`: weak-* compactness of `AdmissibleEta` two-copy states along
+   growing windows with convergent interaction approximations, yielding the product state `ω ⊗ ω`
+   given `IsGroundState spec ω`, `HasUniqueGroundState spec`, and `IsPureLineState ω`.
+4. `canonical_threshold_lower_complete_of_sewing_witness`: completeness given a correct
+   `rcf : RCFDecider`, a valid interaction name (`NamesInteraction`), a ground state `ω`
+   (`IsGroundState`), unrestricted uniqueness (`HasUniqueGroundState`), `IsPureLineState ω`,
+   `0 < l < q`, and a local two-window sewing witness `X` satisfying the strict
+   `(tlParamA, tlParamC, tlParamE)` inequalities in `ω ⊗ ω`, yielding `s, m₂, φ` with
+   `canonicalEncodeThresholdLower ... = some (m₂, φ)` and `rcf.decide φ = true`.
+5. `canonical_threshold_lower_soundness_step`: finite-dimensional extraction given `rcf : RCFDecider`,
+   a valid name (`NamesInteraction`), a ground state `ω` (`IsGroundState`), and an accepting decoded
+   formula (`canonicalEncodeThresholdLower ... = some (m₂, φ)` with `rcf.decide φ = true`),
+   yielding explicit `(a, c, e)` and, for any sufficiently large ring satisfying `ringGap spec n hn g ≤ l`,
+   joint ring eigenvectors `ψ`, `AdmissibleNu`, and all three `2×2` `PosDef` Rayleigh bounds. -/
 
 /-! ### Part 1: Two-copy subinterval embedding, tensor products, partial trace & `stateTensorChoi` -/
 
@@ -48,7 +54,7 @@ private theorem groundState_eq_of_unique {spec : SpinChainSpec}
   rcases huniq with ⟨ω₀, _, hall⟩
   exact (hall ω₁ h₁).trans (hall ω₂ h₂).symm
 
--- `embedTwoCopySub` is defined in `Defs/ExternalInputs.lean`.
+-- The two-window embedding equals the two-copy subinterval embedding.
 
 theorem embedTwoWindow_eq_embedTwoCopySub {d k m : ℕ} (hkm : k ≤ m)
     (X : TwoCopyObs d (2 * k + 1)) :
@@ -207,7 +213,7 @@ theorem embedTwoCopySub_comp {d l₁ l₂ l₃ : ℕ}
     · rw [if_pos hA, if_neg hB, if_neg (fun h => hB (hiff.mpr h).2)]
   · rw [if_neg hA, if_neg (fun h => hA (hiff.mpr h).1)]
 
--- `tensorTwoCopy` is defined in `Defs/ExternalInputs.lean`.
+-- Embedding a tensor product on two copies equals the tensor product of the two embedded factors.
 
 theorem embedTwoCopySub_tensorTwoCopy {d len N : ℕ} (off : ℕ) (hoff : off + len ≤ N)
     (A B : LocalObs d len) :
@@ -827,10 +833,10 @@ theorem stateTensorChoi_expand_applyUCPChoi {d len : ℕ}
 
 /-! ### Part 2: Scale-independent localization `localTwoWindowZ` for `m ≥ k + r` -/
 
--- `localEmbedCrossTerm` is defined in `Defs/ExternalInputs.lean`.
+-- Defines a local two-window observable that is independent of the larger window size.
 
 /-- Scale-independent local version of `twoWindowZ` on `[- (k+r), k+r]` (length `2*(k+r) + 1`),
-depending ONLY on `(k, p, X)` and NOT on `m`. -/
+depending only on `(k, p, X)` and not on `m`. -/
 def localTwoWindowZ (d r k : ℕ) (hr : 1 ≤ r) (p : LocalObs d r) (X : TwoCopyObs d (2 * k + 1)) :
     TwoCopyObs d (2 * (k + r) + 1) :=
   let Xe : TwoCopyObs d (2 * (k + r) + 1) := embedTwoCopySub r (by omega) X
@@ -883,7 +889,7 @@ theorem localTwoWindowZ_continuous (d r k : ℕ) (hr : 1 ≤ r) (X : TwoCopyObs 
   exact ((hH12.mul continuous_const).sub (continuous_const.mul hH12)).add (hD.mul continuous_const)
 
 private theorem embedTwoCopySub_localEmbedCrossTerm {d r k m : ℕ} (hr : 1 ≤ r)
-    (hkr : k + r ≤ m) (j : Fin (r - 1)) (lc rc : Bool) (p : LocalObs d r) :
+    (hkm : k ≤ m) (hrm : r ≤ m) (j : Fin (r - 1)) (lc rc : Bool) (p : LocalObs d r) :
     embedTwoCopySub (2 * m - (k + r)) (by omega : (2 * m - (k + r)) + (2 * (k + r) + 1) ≤ m + (2 * m + 1) + m)
       (localEmbedCrossTerm (k := k) hr j lc rc p) =
     embedCrossTerm hr (by omega : r ≤ m) j lc rc p := by
@@ -1117,11 +1123,11 @@ private theorem tensorTwoCopy_right_comm_embedTwoCopySub {d len₁ len₂ N : �
     · rfl
   rwa [hT, hE] at h2
 
-/-- **Localization theorem for `twoWindowZ`:** for every `m ≥ k + r`, `twoWindowZ d r k m ... p X`
-is the exact subinterval lift of `localTwoWindowZ d r k hr p X` from `[- (k+r), k+r]` into `[-2m, 2m]`! -/
-theorem twoWindowZ_eq_embedTwoCopySub_local {d r k m : ℕ} (hr : 1 ≤ r) (hkr : k + r ≤ m)
+/-- **Localization theorem for `twoWindowZ`:** for `k ≤ m` and `r ≤ m`, `twoWindowZ d r k m ... p X`
+is the exact subinterval lift of `localTwoWindowZ d r k hr p X` from `[- (k+r), k+r]` into `[-2m, 2m]`. -/
+theorem twoWindowZ_eq_embedTwoCopySub_of_le {d r k m : ℕ} (hr : 1 ≤ r) (hkm : k ≤ m) (hrm : r ≤ m)
     (p : LocalObs d r) (X : TwoCopyObs d (2 * k + 1)) :
-    twoWindowZ d r k m hr (by omega : r ≤ m) (by omega : k ≤ m) p X =
+    twoWindowZ d r k m hr hrm hkm p X =
       embedTwoCopySub (2 * m - (k + r))
         (by omega : (2 * m - (k + r)) + (2 * (k + r) + 1) ≤ m + (2 * m + 1) + m)
         (localTwoWindowZ d r k hr p X) := by
@@ -1139,10 +1145,10 @@ theorem twoWindowZ_eq_embedTwoCopySub_local {d r k m : ℕ} (hr : 1 ≤ r) (hkr 
     rw [embedTwoCopySub_sum]
     refine Finset.sum_congr rfl (fun j _ => ?_)
     rw [embedTwoCopySub_sub, embedTwoCopySub_sub, embedTwoCopySub_add,
-      embedTwoCopySub_localEmbedCrossTerm hr hkr j false true p,
-      embedTwoCopySub_localEmbedCrossTerm hr hkr j true false p,
-      embedTwoCopySub_localEmbedCrossTerm hr hkr j false false p,
-      embedTwoCopySub_localEmbedCrossTerm hr hkr j true true p]
+      embedTwoCopySub_localEmbedCrossTerm hr hkm hrm j false true p,
+      embedTwoCopySub_localEmbedCrossTerm hr hkm hrm j true false p,
+      embedTwoCopySub_localEmbedCrossTerm hr hkm hrm j false false p,
+      embedTwoCopySub_localEmbedCrossTerm hr hkm hrm j true true p]
   have hH12_eq : twoWindowSumHam d r m hr (by omega : r ≤ m) p =
       tensorTwoCopy (meetingHamOnI d r m hr (by omega) p) 1 +
       tensorTwoCopy 1 (meetingHamOnI d r m hr (by omega) p) := by
@@ -1237,6 +1243,15 @@ theorem twoWindowZ_eq_embedTwoCopySub_local {d r k m : ℕ} (hr : 1 ≤ r) (hkr 
       rw [embedTwoWindow_eq_embedTwoCopySub, tensorTwoCopy_right_comm_embedTwoCopySub _ _ _ _ hdisj, sub_self]
   unfold twoWindowZ localTwoWindowZ
   rw [embedTwoCopySub_add, ← hcomm_eq, embedTwoCopySub_mul, ← hD, ← hXe]
+
+/-- The localization theorem for `m ≥ k + r`. -/
+theorem twoWindowZ_eq_embedTwoCopySub_local {d r k m : ℕ} (hr : 1 ≤ r) (hkr : k + r ≤ m)
+    (p : LocalObs d r) (X : TwoCopyObs d (2 * k + 1)) :
+    twoWindowZ d r k m hr (by omega : r ≤ m) (by omega : k ≤ m) p X =
+      embedTwoCopySub (2 * m - (k + r))
+        (by omega : (2 * m - (k + r)) + (2 * (k + r) + 1) ≤ m + (2 * m + 1) + m)
+        (localTwoWindowZ d r k hr p X) :=
+  twoWindowZ_eq_embedTwoCopySub_of_le hr (by omega) (by omega) p X
 
 /-! ### Part 3: Two-copy weak-* diagonal compactness & product-state limit -/
 
@@ -1455,12 +1470,12 @@ private theorem diagonal_subseq_compact_twoCopy {α : ℕ → Type*} [∀ K, Met
   rw [hφn]
   exact hN₀ (g n) (le_trans (le_trans (le_max_right _ _) hn) (hg.id_le n))
 
-/-- **Two-Copy Diagonal Compactness & Exact Product Factorization (Pure Mathlib, 0 external inputs):**
+/-- **Two-Copy Diagonal Compactness & Exact Product Factorization:**
 Given `pSeq k → spec.p`, `mSeq k → ∞`, and `ηSeq k` satisfying `AdmissibleEta ... (pSeq k) (ηSeq k)`:
-if `ω` is the unique ground state of `spec` AND `IsPureLineState ω`, then there exists a strictly
-increasing subsequence `φ : ℕ → ℕ` such that for EVERY `K : ℕ`, the centered restriction
-`restrictTwoCopy (2 * mSeq (φ k) - K) _ (ηSeq (φ k))` converges to the EXACT product density matrix
-`tensorTwoCopy (stateDensityMatrix ω (-K) (2*K + 1)) (stateDensityMatrix ω (-K) (2*K + 1))`! -/
+if `ω` is the unique ground state of `spec` and `IsPureLineState ω`, then there exists a strictly
+increasing subsequence `φ : ℕ → ℕ` such that for every `K : ℕ`, the centered restriction
+`restrictTwoCopy (2 * mSeq (φ k) - K) _ (ηSeq (φ k))` converges to the exact product density matrix
+`tensorTwoCopy (stateDensityMatrix ω (-K) (2*K + 1)) (stateDensityMatrix ω (-K) (2*K + 1))`. -/
 theorem twoCopy_diagonal_compactness (spec : SpinChainSpec)
     (ω : InfiniteLineState spec.d) (hω : IsGroundState spec ω)
     (huniq : HasUniqueGroundState spec) (hpure : IsPureLineState ω)
@@ -1731,7 +1746,7 @@ theorem twoCopy_diagonal_compactness (spec : SpinChainSpec)
       have hKm : K ≤ 2 * m₀ := by dsimp only [m₀]; omega
       omega
     rw [ha]
-  -- Build `η_inf : TwoCopyLineState spec.d` from `ρ` and factorize via `pure_product_factorization`!
+  -- Build `η_inf : TwoCopyLineState spec.d` from `ρ` and factorize via `pure_product_factorization`
   let rad (a₁ : ℤ) (m₁ : ℕ) (a₂ : ℤ) (m₂ : ℕ) : ℕ := max (a₁.natAbs + m₁) (a₂.natAbs + m₂)
   have hmono : ∀ (K₁ K₂ : ℕ) (_ : K₁ ≤ K₂) (a₁ : ℤ) (m₁ : ℕ) (a₂ : ℤ) (m₂ : ℕ)
       (_ : -(K₁ : ℤ) ≤ a₁) (_ : a₁ + (m₁ : ℤ) ≤ (K₁ : ℤ) + 1)
@@ -1920,9 +1935,10 @@ theorem twoCopy_diagonal_compactness (spec : SpinChainSpec)
   change R_seq K (φ k) = _
   simp only [R_seq, dif_pos hk]
 
-/-! ### Part 4: Unconditional Completeness from a Local Sewing Witness & Finite Soundness Extraction -/
+/-! ### Part 4: Completeness from a Local Sewing Witness & Finite Soundness Extraction -/
 
-private theorem posDef_fin2_of_sylvester {A : Matrix (Fin 2) (Fin 2) ℂ}
+/-- Sylvester's criterion for two rows. -/
+theorem posDef_fin2_of_sylvester {A : Matrix (Fin 2) (Fin 2) ℂ}
     (hH : A.IsHermitian) (h00 : 0 < (A 0 0).re)
     (hdet : ‖A 0 1‖ ^ 2 < (A 0 0).re * (A 1 1).re) : A.PosDef := by
   rw [Matrix.posDef_iff_dotProduct_mulVec]
@@ -2088,12 +2104,13 @@ private theorem strictMono_subseq_of_frequently {P : ℕ → Prop} (hfreq : ∀ 
   have hspec := Classical.choose_spec (hfreq ((strictMonoRec hfreq k).val + 1))
   exact Nat.lt_of_succ_le hspec.1
 
-/-- **Unconditional Pure-Mathlib Completeness of `canonicalEncodeThresholdLower` from a Local
-Two-Window Sewing Witness (TeX lines 1138–1240):**
-If `ω` is the unique ground state of `spec` and `IsPureLineState ω`, `0 < l < q`, and there exists
-a local two-window witness `X : TwoCopyObs spec.d (2*k + 1)` satisfying the strict
-`(tlParamA l q, tlParamC l q, tlParamE l q)` inequalities in the product state `ω ⊗ ω`,
-then `canonicalEncodeThresholdLower` ACCEPTS at some finite stage `s = Nat.pair k m`! -/
+/-- **Completeness of `canonicalEncodeThresholdLower` from a local two-window witness:**
+Given a correct `rcf : RCFDecider`, a valid interaction name (`NamesInteraction spec name`),
+the unique ground state `ω` (`IsGroundState spec ω`, `HasUniqueGroundState spec`) with
+`IsPureLineState ω`, `0 < l < q`, and a local two-window witness `X : TwoCopyObs spec.d (2*k + 1)`
+satisfying the strict `(tlParamA l q, tlParamC l q, tlParamE l q)` inequalities in the product
+state `ω ⊗ ω`, there exist a finite stage `s = Nat.pair k m`, `m₂`, and `φ` such that
+`canonicalEncodeThresholdLower` returns `some (m₂, φ)` and `rcf.decide φ = true`. -/
 theorem canonical_threshold_lower_complete_of_sewing_witness (rcf : RCFDecider)
     (spec : SpinChainSpec) (name : EntryName spec.d spec.r) (hname : NamesInteraction spec name)
     (ω : InfiniteLineState spec.d) (hω : IsGroundState spec ω)
@@ -2145,7 +2162,7 @@ theorem canonical_threshold_lower_complete_of_sewing_witness (rcf : RCFDecider)
   have hm_ge_k : ∀ j, k ≤ mSeq j := fun j => by dsimp only [mSeq, K_z]; omega
   have hs_ge_m : ∀ j, mSeq j ≤ sSeq j := fun j => by
     dsimp only [sSeq]; unfold Nat.pair; split_ifs <;> nlinarith
-  -- At every `j`, `canonicalEncodeThresholdLower` fails at `sSeq j`, so OUR `X` fails for some `pHat ∈ name.box (sSeq j)`:
+  -- At every `j`, `canonicalEncodeThresholdLower` fails at `sSeq j`, so our `X` fails for some `pHat ∈ name.box (sSeq j)`:
   have hfail : ∀ j : ℕ,
       ∃ pHat : LocalObs spec.d spec.r,
         (∀ σ τ, (name.box (sSeq j) σ τ).Mem (pHat σ τ)) ∧
@@ -2322,7 +2339,7 @@ theorem canonical_threshold_lower_complete_of_sewing_witness (rcf : RCFDecider)
       hZZ_lim.eventually (Iio_mem_nhds he_lt)
     obtain ⟨n, hn1, hn2, hn3⟩ := (hev1.and (hev2.and hev3)).exists
     exact hη_fail (φ n) ⟨hn1, hn2, hn3⟩
-  · -- Case 2: `η` branch fails only finitely often, so `(α, C_ν)` branch fails for all `j ≥ N₀`!
+  · -- Case 2: `η` branch fails only finitely often, so `(α, C_ν)` branch fails for all `j ≥ N₀`
     push Not at hfreq_eta
     rcases hfreq_eta with ⟨N₀, hN₀⟩
     have hnu_all : ∀ n : ℕ,
@@ -2361,7 +2378,7 @@ theorem canonical_threshold_lower_complete_of_sewing_witness (rcf : RCFDecider)
     let m₀ := max spec.r K_z
     obtain ⟨k₀, hm_shift, _, hβ_lim⟩ := hφ₁_conv m₀ (le_max_left _ _)
     rw [hω₀_eq] at hβ_lim
-    -- Extract further subsequence `φ₂` where `C_ν` converges to `ν_inf` with both diagonals `= ω`, hence `ω • I_2`!
+    -- Extract further subsequence `φ₂` where `C_ν` converges to `ν_inf` with both diagonals `= ω`, hence `ω • I_2`
     let idx1 (n : ℕ) : ℕ := φ₁ (n + k₀)
     have hidx1_strict : StrictMono idx1 := hφ₁_strict.comp (strictMono_nat_of_lt_succ (fun n => by omega))
     obtain ⟨φ₂, ν_inf, hφ₂_strict, hν_conv, hν_gs0, hν_gs1⟩ :=
@@ -2410,7 +2427,7 @@ theorem canonical_threshold_lower_complete_of_sewing_witness (rcf : RCFDecider)
       refine h1.congr (fun n => ?_)
       dsimp only [jIdx]
       rw [dif_pos (hm_ge_Kz (idx1 (φ₂ n) + N₀)), applyUCPChoi_restrictChoi]
-    -- Show `stateTensorChoi (restrict α) (restrict C) Y_n → twoCopyEval ρ_prod Y_lim • 1` for ANY `Y_n → Y_lim`!
+    -- Show `stateTensorChoi (restrict α) (restrict C) Y_n → twoCopyEval ρ_prod Y_lim • 1` for any `Y_n → Y_lim`
     have hSTC_lim : ∀ (Yseq : ℕ → TwoCopyObs spec.d (2 * K_z + 1)) (Ylim : TwoCopyObs spec.d (2 * K_z + 1)),
         Tendsto Yseq atTop (nhds Ylim) →
         Tendsto (fun n =>
@@ -2562,13 +2579,15 @@ theorem canonical_threshold_lower_complete_of_sewing_witness (rcf : RCFDecider)
     obtain ⟨n, hn1, hn2, hn3⟩ := (hev1.and (hev2.and hev3)).exists
     exact hnu_fail (jIdx n) ⟨hn1, hn2, hn3⟩
 
-/-- **Unconditional Pure-Mathlib Finite-Dimensional Soundness Extraction for `canonicalEncodeThresholdLower`:**
-Given acceptance of `canonicalEncodeThresholdLower` at `(s, m₂)`, a ground state `ω`, and ANY
-twisted ring `(n, g)` with `n ≥ 16 * (m₂ + 1)^2` and `ringGap spec n hn g ≤ l`:
+/-- **What an accepted lower test gives:**
+Given a correct `rcf : RCFDecider`, a valid interaction name (`NamesInteraction spec name`),
+a ground state `ω`, `canonicalEncodeThresholdLower ... = some (m₂, φ)`, and `rcf.decide φ = true`:
 produces the explicit thresholds `(a, c, e)` satisfying `tlParam_bounds`, the witness `X` on
-`[-k, k]` (`k ≤ m₂`, `r < m₂`), the two orthonormal joint eigenvectors `ψ` of `H_{n,g}` and `T_g`,
-and ALL THREE `2×2` `PosDef` Rayleigh bounds for `stateTensorChoi (stateDensityMatrix ω (-2m₂) _) (twoVecCompressionChoi 0 _ ψ)`
-as well as the `AdmissibleEta` scalar bounds at `spec.p`! -/
+`[-k, k]` (`k ≤ m₂`, `r < m₂`), and the `AdmissibleEta` scalar bounds at `spec.p`.
+Conditionally, for any twisted ring `(n, g)` additionally satisfying `n ≥ 16 * (m₂ + 1)^2` and
+`ringGap spec n hn g ≤ l`, produces the two orthonormal joint eigenvectors `ψ` of `H_{n,g}` and
+`T_g`, `AdmissibleNu`, and all three `2×2` `PosDef` Rayleigh bounds for
+`stateTensorChoi (stateDensityMatrix ω (-2m₂) _) (twoVecCompressionChoi 0 _ ψ)`. -/
 theorem canonical_threshold_lower_soundness_step (rcf : RCFDecider)
     (spec : SpinChainSpec) (name : EntryName spec.d spec.r) (hname : NamesInteraction spec name)
     (ω : InfiniteLineState spec.d) (hω : IsGroundState spec ω)
@@ -2633,81 +2652,14 @@ theorem canonical_threshold_lower_soundness_step (rcf : RCFDecider)
   obtain ⟨hpd1, hpd2, hpd3⟩ := hnu_spec α _ hα_dens hα_eq14 hadm
   exact ⟨ψ, lam, hortho, hψ0, hψ1, hψT, hlam1, hadm, hpd1, hpd2, hpd3⟩
 
-/-! ### Part 5: Purity from Ground-State Face Property & Corrected Second-Coordinate Forward Bound -/
+/-! ### Part 5: Purity from Ground-State Face Property & Second-Coordinate Forward Bound -/
 
-/-- **Unconditional Pure-Mathlib Purity from Uniqueness + Ground-State Face Property:**
-Given `HasUniqueGroundState spec`, `IsGroundState spec ω`, and the standard Nachtergaele–Sims /
-Bratteli–Robinson II Thm. 5.3.37 face property of ground states (no gap assumption needed!),
-every state `μ` dominated by `c • ω` (`c > 0`) forms a convex decomposition
-`ω = t • μ + (1 - t) • ω₂` with `t = 1 / (c + 1)` and complementary state
-`ω₂ = ((c + 1) / c) • ω - (1 / c) • μ`, forcing `IsGroundState spec μ` and hence `μ = ω`. -/
-theorem pure_of_unique_and_face (spec : SpinChainSpec) (ω : InfiniteLineState spec.d)
-    (hω : IsGroundState spec ω) (huniq : HasUniqueGroundState spec)
-    (hface : ∀ (ω₁ ω₂ : InfiniteLineState spec.d) (t : ℝ), 0 < t → t < 1 →
-      (∀ (a : ℤ) (m : ℕ) (A : LocalObs spec.d m),
-        ω.eval a m A = (t : ℂ) * ω₁.eval a m A + ((1 - t : ℝ) : ℂ) * ω₂.eval a m A) →
-      IsGroundState spec ω₁ ∧ IsGroundState spec ω₂) :
-    IsPureLineState ω := by
-  intro μ c hc hdom
-  have hc_ne : c ≠ 0 := ne_of_gt hc
-  have hc1_pos : 0 < c + 1 := by linarith
-  have hc1_ne : c + 1 ≠ 0 := ne_of_gt hc1_pos
-  let ω₂ : InfiniteLineState spec.d :=
-    { eval := fun a m A =>
-        (((c + 1) / c : ℝ) : ℂ) * ω.eval a m A - ((1 / c : ℝ) : ℂ) * μ.eval a m A
-      map_add := fun a m X Y => by rw [ω.map_add, μ.map_add]; ring
-      map_smul := fun a m α X => by rw [ω.map_smul, μ.map_smul]; ring
-      map_one := fun a m => by
-        rw [ω.map_one, μ.map_one, mul_one, mul_one, ← Complex.ofReal_sub]
-        have h1 : (c + 1) / c - 1 / c = 1 := by field_simp [hc_ne]; ring
-        rw [h1, Complex.ofReal_one]
-      map_conjTranspose := fun a m X => by
-        rw [ω.map_conjTranspose, μ.map_conjTranspose, star_sub, star_mul, star_mul,
-          Complex.star_def, Complex.conj_ofReal, Complex.conj_ofReal]; ring
-      map_pos := fun a m X => by
-        have hωp := ω.map_pos a m X
-        have hμp := μ.map_pos a m X
-        have hle := hdom a m (Xᴴ * X) (Matrix.posSemidef_conjTranspose_mul_self X)
-        constructor
-        · simp only [Complex.sub_im, Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im,
-            zero_mul, add_zero, hωp.1, hμp.1, mul_zero, sub_self]
-        · simp only [Complex.sub_re, Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im,
-            zero_mul, sub_zero]
-          have hnum : 0 ≤ (c + 1) * (ω.eval a m (Xᴴ * X)).re - (μ.eval a m (Xᴴ * X)).re := by
-            linarith [hωp.2]
-          have hdiv : 0 ≤ ((c + 1) * (ω.eval a m (Xᴴ * X)).re - (μ.eval a m (Xᴴ * X)).re) / c :=
-            div_nonneg hnum (le_of_lt hc)
-          have heq : (c + 1) / c * (ω.eval a m (Xᴴ * X)).re - 1 / c * (μ.eval a m (Xᴴ * X)).re =
-              ((c + 1) * (ω.eval a m (Xᴴ * X)).re - (μ.eval a m (Xᴴ * X)).re) / c := by ring
-          linarith
-      map_shiftEmbed := fun a lp m rp X => by
-        rw [ω.map_shiftEmbed, μ.map_shiftEmbed] }
-  let t : ℝ := 1 / (c + 1)
-  have ht0 : 0 < t := by dsimp only [t]; positivity
-  have ht1 : t < 1 := by
-    dsimp only [t]
-    rw [div_lt_one hc1_pos]
-    linarith
-  have hconv : ∀ (a : ℤ) (m : ℕ) (A : LocalObs spec.d m),
-      ω.eval a m A = (t : ℂ) * μ.eval a m A + ((1 - t : ℝ) : ℂ) * ω₂.eval a m A := by
-    intro a m A
-    dsimp only [ω₂, t]
-    have h1t : (1 : ℝ) - 1 / (c + 1) = c / (c + 1) := by field_simp [hc1_ne]; ring
-    rw [h1t]
-    have hcC : (c : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hc_ne
-    have hc1C : ((c + 1 : ℝ) : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hc1_ne
-    push_cast
-    field_simp [hcC, hc1C]
-    ring
-  have hμ_gs : IsGroundState spec μ := (hface μ ω₂ t ht0 ht1 hconv).1
-  exact groundState_eq_of_unique huniq hμ_gs hω
-
-/-- **Corrected Section 7 Second-Coordinate Forward Norm Bound (TeX 1204–1224):**
+/-- **Section 7, the forward bound for the second coordinate:**
 Applies the upper Gram bound `(c^2 • 1 - MXX).PosDef` to the **second coordinate unit vector**
-`e₁ = Pi.single 1 1` (NOT to `v`!), giving `Real.sqrt (MXX 1 1).re < c`, and applies the
+`e₁ = Pi.single 1 1` (not to `v`), giving `Real.sqrt (MXX 1 1).re < c`, and applies the
 residual bound `(e^2 • 1 - MZZ).PosDef` to the unit kernel vector `v`, giving
-`Real.sqrt (star v ⬝ᵥ (MZZ *ᵥ v)).re < e`. Hence for EVERY `d ≥ 0` (including `d = 0`!),
-`d * ‖v 1‖ * Real.sqrt (MXX 1 1).re + Real.sqrt (star v ⬝ᵥ (MZZ *ᵥ v)).re < c * d + e`! -/
+`Real.sqrt (star v ⬝ᵥ (MZZ *ᵥ v)).re < e`. Hence for every `d ≥ 0` (including `d = 0`),
+`d * ‖v 1‖ * Real.sqrt (MXX 1 1).re + Real.sqrt (star v ⬝ᵥ (MZZ *ᵥ v)).re < c * d + e`. -/
 theorem forward_second_coord_bound {MXX MZZ : Matrix (Fin 2) (Fin 2) ℂ}
     {c e d : ℝ} (hc : 0 < c) (he : 0 < e) (hd : 0 ≤ d)
     (hXX_up : (((c ^ 2 : ℝ) : ℂ) • (1 : Matrix (Fin 2) (Fin 2) ℂ) - MXX).PosDef)

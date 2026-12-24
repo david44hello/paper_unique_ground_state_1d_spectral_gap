@@ -1,7 +1,8 @@
 -- Copyright (C) Dave Goel 2026--now. Licensed under the Apache License 2.0; see LICENSE.
 module
 
-public import UniqueGroundState1DSpectralGap.Defs.CertificatesAndAlgorithms
+public import UniqueGroundState1DSpectralGap.Defs.Procedures
+public import UniqueGroundState1DSpectralGap.Paper.Definitions
 public import Mathlib.Analysis.Matrix.Normed
 public import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 
@@ -19,15 +20,11 @@ Proves completely from first principles (zero Haar measure, pure finite sums):
 2. Explicit Weyl–Heisenberg clock-and-shift unitary 1-design `U_{a,b} = X^a Z^b` of size `d²`
    on `Fin d`, proving the exact finite-sum averaging identity
    `(1 / d²) ∑_{a,b} U_{a,b} A U_{a,b}ᴴ = traceOutSite y A`.
-3. Equation (6) twirling bound `opNorm (A - partialTraceOutside X A) ≤ ∑ y ∈ Xᶜ, siteCommNorm y A`
-   and commutator bound `opNorm (A * T - T * A) ≤ 2 * opNorm T * ∑ y ∈ Z, siteCommNorm y A`.
+3. Equation (6) twirling bound `opNorm_sub_traceOutList_le`: for nodup `ys`, `opNorm (A - traceOutList D ys A) ≤ (ys.map (siteCommNorm D · A)).sum`
+   (used in `Sec4_LiebRobinson.opNorm_comm_le_of_isSupportedOn` for `T` supported on `Z`).
 -/
 
 /-! ### Part 1: Spectral operator norm on `Matrix ι ι ℂ` -/
-
-/-- Spectral / induced Euclidean `L²` operator norm on `Matrix ι ι ℂ`. -/
-noncomputable def opNorm {ι : Type*} [Fintype ι] [DecidableEq ι] (A : Matrix ι ι ℂ) : ℝ :=
-  ‖(Matrix.toEuclideanLin A).toContinuousLinearMap‖
 
 theorem opNorm_nonneg {ι : Type*} [Fintype ι] [DecidableEq ι] (A : Matrix ι ι ℂ) :
     0 ≤ opNorm A :=
@@ -468,35 +465,6 @@ theorem embedSiteGeneral_unitary {L : ℕ} (D : Fin L → ℕ) (y : Fin L)
         simp [h2]
       · simp [h1]
 
-theorem siteCommNorm_le_two_opNorm {L : ℕ} (D : Fin L → ℕ) (y : Fin L)
-    (A : Matrix ((x : Fin L) → Fin (D x)) ((x : Fin L) → Fin (D x)) ℂ) :
-    siteCommNorm D y A ≤ 2 * opNorm A := by
-  unfold siteCommNorm
-  apply csSup_le
-  · refine ⟨0, 1, by simp, by simp, ?_⟩
-    have h1 : embedSiteGeneral D y (1 : Matrix (Fin (D y)) (Fin (D y)) ℂ) = 1 := by
-      ext σ τ; dsimp only [embedSiteGeneral]; simp only [Matrix.one_apply]
-      by_cases h : σ = τ
-      · subst h; simp
-      · rw [if_neg h]
-        split_ifs with hout heq
-        · exfalso
-          apply h
-          funext z
-          by_cases hz : z = y
-          · rw [hz]; exact heq
-          · exact hout z hz
-        · rfl
-        · rfl
-    rw [h1, Matrix.mul_one, Matrix.one_mul, sub_self, opNorm_zero]
-  · rintro r ⟨u, hu1, hu2, rfl⟩
-    have hEU := embedSiteGeneral_unitary D y hu1 hu2
-    calc opNorm (A * embedSiteGeneral D y u - embedSiteGeneral D y u * A)
-        ≤ opNorm (A * embedSiteGeneral D y u) + opNorm (embedSiteGeneral D y u * A) := opNorm_sub_le _ _
-      _ = opNorm A + opNorm A := by
-          rw [opNorm_mul_unitary_right hEU.1 hEU.2, opNorm_mul_unitary_left hEU.1 hEU.2]
-      _ = 2 * opNorm A := by ring
-
 theorem le_siteCommNorm {L : ℕ} (D : Fin L → ℕ) (y : Fin L)
     (A : Matrix ((x : Fin L) → Fin (D x)) ((x : Fin L) → Fin (D x)) ℂ)
     {u : Matrix (Fin (D y)) (Fin (D y)) ℂ} (hu1 : u * uᴴ = 1) (hu2 : uᴴ * u = 1) :
@@ -523,7 +491,7 @@ theorem traceOutSite_eq_weyl_avg {L : ℕ} (D : Fin L → ℕ) (y : Fin L) (hDy 
     traceOutSite D y A := by
   ext σ τ
   simp only [Matrix.smul_apply, smul_eq_mul, Matrix.sum_apply, traceOutSite]
-  -- Evaluate `(U_{a,b} * A * U_{a,b}ᴴ) σ τ` explicitly!
+  -- Evaluate `(U_{a,b} * A * U_{a,b}ᴴ) σ τ` explicitly
   have hconj : ∀ (a b : Fin (D y)),
       (embedSiteGeneral D y (weylUnitary (D y) a b) * A *
         (embedSiteGeneral D y (weylUnitary (D y) a b))ᴴ) σ τ =

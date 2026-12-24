@@ -1,55 +1,67 @@
 -- Copyright (C) Dave Goel 2026--now. Licensed under the Apache License 2.0; see LICENSE.
 module
 
-import UniqueGroundState1DSpectralGap
+public import UniqueGroundState1DSpectralGap
 
-#check @UniqueGroundState1DSpectralGap.thm_1_1_equivalence
-#print axioms UniqueGroundState1DSpectralGap.thm_1_1_equivalence
+#check @UniqueGroundState1DSpectralGap.theorem_1_1_equivalence
+#print axioms UniqueGroundState1DSpectralGap.theorem_1_1_equivalence
 
-#check @UniqueGroundState1DSpectralGap.thm_1_1_certificate_iff
-#print axioms UniqueGroundState1DSpectralGap.thm_1_1_certificate_iff
+#check @UniqueGroundState1DSpectralGap.theorem_1_1_certificate
+#print axioms UniqueGroundState1DSpectralGap.theorem_1_1_certificate
 
-#check @UniqueGroundState1DSpectralGap.thm_1_1_semidecidable
-#print axioms UniqueGroundState1DSpectralGap.thm_1_1_semidecidable
+#check @UniqueGroundState1DSpectralGap.theorem_1_1_semidecidable
+#print axioms UniqueGroundState1DSpectralGap.theorem_1_1_semidecidable
 
-#check @UniqueGroundState1DSpectralGap.thm_1_1_gap_computable
-#print axioms UniqueGroundState1DSpectralGap.thm_1_1_gap_computable
+#check @UniqueGroundState1DSpectralGap.theorem_1_1_recognition
+#print axioms UniqueGroundState1DSpectralGap.theorem_1_1_recognition
 
-#check @UniqueGroundState1DSpectralGap.sec_6_promise_decision
-#print axioms UniqueGroundState1DSpectralGap.sec_6_promise_decision
+#check @UniqueGroundState1DSpectralGap.theorem_1_1_lower_bounds
+#print axioms UniqueGroundState1DSpectralGap.theorem_1_1_lower_bounds
 
-#check @UniqueGroundState1DSpectralGap.prop_2_1_periodic_to_uniqueness
-#print axioms UniqueGroundState1DSpectralGap.prop_2_1_periodic_to_uniqueness
+#check @UniqueGroundState1DSpectralGap.theorem_1_1_gap
+#print axioms UniqueGroundState1DSpectralGap.theorem_1_1_gap
 
-#check @UniqueGroundState1DSpectralGap.thm_3_1_twisted_ring_convergence_pos
-#print axioms UniqueGroundState1DSpectralGap.thm_3_1_twisted_ring_convergence_pos
+#check @UniqueGroundState1DSpectralGap.theorem_1_1_gap_program
+#print axioms UniqueGroundState1DSpectralGap.theorem_1_1_gap_program
 
-#check @UniqueGroundState1DSpectralGap.thm_3_1_twisted_ring_convergence_zero
-#print axioms UniqueGroundState1DSpectralGap.thm_3_1_twisted_ring_convergence_zero
+#check @UniqueGroundState1DSpectralGap.proposition_2_1
+#print axioms UniqueGroundState1DSpectralGap.proposition_2_1
 
-#check @UniqueGroundState1DSpectralGap.thm_4_1_effective_perturbation_stability
-#print axioms UniqueGroundState1DSpectralGap.thm_4_1_effective_perturbation_stability
+#check @UniqueGroundState1DSpectralGap.theorem_3_1_positive_gap
+#print axioms UniqueGroundState1DSpectralGap.theorem_3_1_positive_gap
 
-#check @UniqueGroundState1DSpectralGap.thm_5_0_circuit_ring_gap
-#print axioms UniqueGroundState1DSpectralGap.thm_5_0_circuit_ring_gap
+#check @UniqueGroundState1DSpectralGap.theorem_3_1_zero_gap
+#print axioms UniqueGroundState1DSpectralGap.theorem_3_1_zero_gap
 
-#check @UniqueGroundState1DSpectralGap.prop_5_1_certificate_soundness
-#print axioms UniqueGroundState1DSpectralGap.prop_5_1_certificate_soundness
+#check @UniqueGroundState1DSpectralGap.theorem_3_1_spectrum
+#print axioms UniqueGroundState1DSpectralGap.theorem_3_1_spectrum
 
-#check @UniqueGroundState1DSpectralGap.thm_5_2_certificate_completeness
-#print axioms UniqueGroundState1DSpectralGap.thm_5_2_certificate_completeness
+#check @UniqueGroundState1DSpectralGap.theorem_4_1
+#print axioms UniqueGroundState1DSpectralGap.theorem_4_1
 
-#check @UniqueGroundState1DSpectralGap.thm_7_1_effective_size_threshold
-#print axioms UniqueGroundState1DSpectralGap.thm_7_1_effective_size_threshold
+#check @UniqueGroundState1DSpectralGap.proposition_5_1
+#print axioms UniqueGroundState1DSpectralGap.proposition_5_1
 
-#check @UniqueGroundState1DSpectralGap.thm_8_1_spin_one_heisenberg
-#print axioms UniqueGroundState1DSpectralGap.thm_8_1_spin_one_heisenberg
+#check @UniqueGroundState1DSpectralGap.theorem_5_2
+#print axioms UniqueGroundState1DSpectralGap.theorem_5_2
 
-#check @UniqueGroundState1DSpectralGap.sec_1_xu_contrast_and_nonvacuity
-#print axioms UniqueGroundState1DSpectralGap.sec_1_xu_contrast_and_nonvacuity
+#check @UniqueGroundState1DSpectralGap.section_6_promise
+#print axioms UniqueGroundState1DSpectralGap.section_6_promise
 
-#check @UniqueGroundState1DSpectralGap.app_1_chain_background_inputs
-#print axioms UniqueGroundState1DSpectralGap.app_1_chain_background_inputs
+#check @UniqueGroundState1DSpectralGap.theorem_7_1
+#print axioms UniqueGroundState1DSpectralGap.theorem_7_1
 
-#check @UniqueGroundState1DSpectralGap.app_2_effective_uniform_rcf_realization
-#print axioms UniqueGroundState1DSpectralGap.app_2_effective_uniform_rcf_realization
+#check @UniqueGroundState1DSpectralGap.theorem_7_1_program
+#print axioms UniqueGroundState1DSpectralGap.theorem_7_1_program
+
+#check @UniqueGroundState1DSpectralGap.section_8_heisenberg
+#print axioms UniqueGroundState1DSpectralGap.section_8_heisenberg
+
+#check @UniqueGroundState1DSpectralGap.section_8_rotations
+#print axioms UniqueGroundState1DSpectralGap.section_8_rotations
+
+#check @UniqueGroundState1DSpectralGap.section_1_xu
+#print axioms UniqueGroundState1DSpectralGap.section_1_xu
+
+#check @UniqueGroundState1DSpectralGap.section_1_ising
+#print axioms UniqueGroundState1DSpectralGap.section_1_ising

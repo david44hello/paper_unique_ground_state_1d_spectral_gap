@@ -12,12 +12,13 @@ namespace UniqueGroundState1DSpectralGap
 open scoped BigOperators Matrix ComplexOrder
 open Filter Topology
 
-/-! ## Unconditional Pure-Mathlib Computable Lower-Certificate RCF Encoder
+/-! ## The computable encoder of the certificate test
 
-Defines a concrete, primitive-recursive (`Primrec`, hence `Computable`) RCF encoder
-`encodeLowerCode` / `canonicalEncodeLower` deciding existence of a finite Section 5
-window certificate (`HasFiniteCertificate spec h`), and proves **100% unconditionally
-in pure Mathlib (zero external inputs)**:
+Defines a concrete, primitive-recursive (`Primrec`, hence `Computable`) RCF formula encoder
+`encodeLowerCode` / `canonicalEncodeLower` for finite-stage Section 5 window-certificate
+semidecision (given an `RCFDecider` and valid name, `canonical_lower_iff` proves existential
+stage acceptance iff `HasFiniteCertificate spec h`; no terminating negative decision for the
+unbounded search is claimed), and proves (`canonical_lower_iff` takes a correct `rcf : RCFDecider`):
 1. `validFormula_encodeLowerCode`: `ValidFormulaCode (encodeLowerCode ...)`.
 2. `primrec_encodeLowerCode`: `Primrec encodeLowerCode` (hence `Computable`).
 3. `canonical_lower_iff`: for every `spec`, `name` with `NamesInteraction spec name`,
@@ -101,7 +102,6 @@ def pkCx (z : CxCode) : PkCx := Nat.pair z.1 z.2
 def upkCx (c : PkCx) : CxCode := Nat.unpair c
 
 @[simp] theorem upkCx_pkCx (z : CxCode) : upkCx (pkCx z) = z := Nat.unpair_pair z.1 z.2
-@[simp] theorem pkCx_upkCx (c : PkCx) : pkCx (upkCx c) = c := Nat.pair_unpair c
 
 def pkZero : PkCx := pkCx cxZero
 def pkOne : PkCx := pkCx cxOne
@@ -288,7 +288,7 @@ theorem primrec_isCoprimeBool : Primrec₂ isCoprimeBool := by
           ((Primrec.eq.comp (Primrec.nat_mod.comp (Primrec.snd.comp Primrec.fst) Primrec.snd) (Primrec.const 0)).not).decide)
   exact primrec_boolListAll.comp hmap
 
-/-- Positive rational Gödel code from raw `(num_minus_1, den_minus_1)` pair code. -/
+/-- Positive rational Gödel code from the pair code of numerator minus 1 and denominator minus 1. -/
 def posRatNum (p : ℕ) : ℕ := (Nat.unpair p).1 + 1
 def posRatDen (p : ℕ) : ℕ := (Nat.unpair p).2 + 1
 def posRatCode (p : ℕ) : ℕ := Nat.pair (2 * posRatNum p) (posRatDen p)
@@ -411,7 +411,7 @@ theorem stabCheckNat_eq_true_iff {hN hD mN mD eN eD kN kD gN gD : ℕ}
       push_cast; linarith
     exact_mod_cast h3R'
 
-/-! ### Part 2: Packed pattern decoding (`period, b, m, M, ε, k, g, layerSpecs`) & syntactic guard -/
+/-! ### Part 2: Decoding of the packed pattern (`period, b, m, M, ε, k, g` and the shapes of the layers) and syntactic guard -/
 
 def lD (k : ℕ) : ℕ := (Nat.unpair (Nat.unpair k).1).1
 def lR (k : ℕ) : ℕ := (Nat.unpair (Nat.unpair k).1).2
@@ -498,9 +498,6 @@ def matConjTrans (N : ℕ) (A : MatCode) : MatCode := flatGrid N (matConjTransEn
 
 def matAddEntry (N : ℕ) (A B : MatCode) (a b : ℕ) : PkCx := pkAdd (matGet N A a b) (matGet N B a b)
 def matAdd (N : ℕ) (A B : MatCode) : MatCode := flatGrid N (matAddEntry N A B)
-
-def matSubEntry (N : ℕ) (A B : MatCode) (a b : ℕ) : PkCx := pkSub (matGet N A a b) (matGet N B a b)
-def matSub (N : ℕ) (A B : MatCode) : MatCode := flatGrid N (matSubEntry N A B)
 
 def matVarEntry (N dep off a b : ℕ) : PkCx := pkVarAt dep off (a * N + b)
 def matVar (N dep off : ℕ) : MatCode := flatGrid N (matVarEntry N dep off)
@@ -1023,15 +1020,6 @@ private theorem primrec_matAdd :
     Primrec (fun p : (ℕ × MatCode) × MatCode => matAdd p.1.1 p.1.2 p.2) :=
   primrec_flatGrid (Primrec.fst.comp Primrec.fst)
     (primrec_pkAdd.comp
-      (primrec_matGet.comp (Primrec.pair (Primrec.fst.comp Primrec.fst) Primrec.snd))
-      (primrec_matGet.comp (Primrec.pair
-        (Primrec.pair (Primrec.fst.comp (Primrec.fst.comp Primrec.fst)) (Primrec.snd.comp Primrec.fst))
-        Primrec.snd)))
-
-private theorem primrec_matSub :
-    Primrec (fun p : (ℕ × MatCode) × MatCode => matSub p.1.1 p.1.2 p.2) :=
-  primrec_flatGrid (Primrec.fst.comp Primrec.fst)
-    (primrec_pkSub.comp
       (primrec_matGet.comp (Primrec.pair (Primrec.fst.comp Primrec.fst) Primrec.snd))
       (primrec_matGet.comp (Primrec.pair
         (Primrec.pair (Primrec.fst.comp (Primrec.fst.comp Primrec.fst)) (Primrec.snd.comp Primrec.fst))
@@ -1915,7 +1903,7 @@ private theorem primrec_encodeLowerPacked : Primrec encodeLowerPacked := by
   exact (Primrec.ite hguard hmain (Primrec.const cFalse)).of_eq
     (fun _ => by dsimp only [Function.comp_def, encodeLowerPacked])
 
-/-- **Genuine Turing computability (`Primrec`, hence `Computable`) of `encodeLowerCode`!** -/
+/-- **Computability (`Primrec`, hence `Computable`) of `encodeLowerCode`.** -/
 theorem primrec_encodeLowerCode : Primrec encodeLowerCode := by
   let Inp := ((((ℕ × ℕ) × List ℕ) × ℕ) × ℕ)
   have hpack : Primrec (fun x : Inp =>
@@ -2309,7 +2297,7 @@ theorem validFormula_encodeLowerCode (d r : ℕ) (boxes : FiniteBoxTable d r) (h
   · have hD_eq : lD k = d := by simp [k, lD]
     have hR_eq : lR k = r := by simp [k, lR]
     have hNr_eq : lNr k = d ^ r := by simp [lNr, hD_eq, hR_eq]
-    -- Extract the 4 coprimality checks from `lowerGuardBool k = true`!
+    -- Extract the 4 coprimality checks from `lowerGuardBool k = true`
     unfold lowerGuardBool at hguard
     simp only [Bool.and_eq_true] at hguard
     have hcopM : Nat.Coprime (posRatNum (lPM k)) (posRatDen (lPM k)) :=
@@ -2435,12 +2423,6 @@ theorem evalMat_matAdd (env : ℕ → ℝ) (N : ℕ) (A B : MatCode) :
     evalMat env N (matAdd N A B) = evalMat env N A + evalMat env N B := by
   ext a b
   rw [matAdd, evalMat_flatGrid, matAddEntry, evalPkCx_pkAdd]
-  rfl
-
-theorem evalMat_matSub (env : ℕ → ℝ) (N : ℕ) (A B : MatCode) :
-    evalMat env N (matSub N A B) = evalMat env N A - evalMat env N B := by
-  ext a b
-  rw [matSub, evalMat_flatGrid, matSubEntry, evalPkCx_pkSub]
   rfl
 
 theorem holdsCode_cMatEqId (env : ℕ → ℝ) (N : ℕ) (P : MatCode) :
@@ -2796,7 +2778,7 @@ theorem evalMat_circuitMatCode (env : ℕ → ℝ) {dDbl period n dep : ℕ} (hn
     rw [evalMat_matMul, evalMat_layerMatCode env hn ls li, h]
     simp only [Matrix.reindex_apply, Matrix.submatrix_mul_equiv]
 
-/-- Exact little-endian identity: `finFunctionFinEquiv (padTo3b σ) = finFunctionFinEquiv σ`! -/
+/-- Exact little-endian identity: `finFunctionFinEquiv (padTo3b σ) = finFunctionFinEquiv σ`. -/
 theorem finFunctionFinEquiv_padTo3b {dDbl b : ℕ} (hd : 0 < dDbl)
     (σ : Fin 2 → Fin (dDbl ^ b)) :
     let padTo3b (τ : Fin 2 → Fin (dDbl ^ b)) : Fin (3 * b) → Fin dDbl :=
@@ -2889,7 +2871,7 @@ private theorem computedEdgeOf_apply {d r period b : ℕ} (hd : 2 ≤ d) (hb : 1
   · subst h; rw [if_pos rfl, Matrix.one_apply_eq, mul_one]
   · rw [if_neg h, Matrix.one_apply_ne h, mul_zero, sub_zero]
 
-/-- Exact evaluation of `edgeMatCode` as `computedEdgeOf`! -/
+/-- Exact evaluation of `edgeMatCode` as `computedEdgeOf`. -/
 theorem evalMat_edgeMatCode (env : ℕ → ℝ) (k dep : ℕ)
     (hd : 2 ≤ lD k) (hb : 1 ≤ lB k) :
     let pHat : LocalObs (lD k) (lR k) := fun σ τ =>
@@ -2965,12 +2947,7 @@ theorem evalMat_edgeMatCode (env : ℕ → ℝ) (k dep : ℕ)
     simp only [Matrix.reindex_apply, Matrix.submatrix_apply]
     rw [hpadA, hpadB]
 
-/-! ### Part 6b: `shiftedEdge`, `vacFreeEdge`, `windowOp`, `scaledWindowDiff`, and `cInBoxTable` Semantics -/
-
-private theorem finFunctionFinEquiv_two_val {D : ℕ} (σ : Fin 2 → Fin D) :
-    (finFunctionFinEquiv σ).val = (σ 0).val + (σ 1).val * D := by
-  rw [finFunctionFinEquiv_apply, Fin.sum_univ_two]
-  simp [pow_zero, pow_one]
+/-! ### Part 6b: `shiftedEdge`, `vacFreeEdgeMatCode`, `windowOp`, `scaledWindowDiffMatCode`, and `cInBoxTable` Semantics -/
 
 private theorem finFunctionFinEquiv_symm_two_0 {D : ℕ} (a : Fin (D ^ 2)) :
     (finFunctionFinEquiv.symm a 0).val = a.val % D := by
@@ -3239,7 +3216,7 @@ theorem evalMat_matEmbedSub (env : ℕ → ℝ) {D m off len : ℕ} (hD : 0 < D)
       · rw [← hmod_div a k hlt, ← hmod_div b k hlt, h1]
       · rw [← hhi_div a k hge, ← hhi_div b k hge, h2]
     · intro hall
-      -- Express `x % D^off` and `x / D^(off+len)` directly from digits!
+      -- Express `x % D^off` and `x / D^(off+len)` directly from digits
       have hsplit_all : ∀ (x : Fin (D ^ m)),
           x.val % D ^ off = ∑ i ∈ Finset.univ.filter (fun i : Fin m => i.val < off), (finFunctionFinEquiv.symm x i).val * D ^ i.val ∧
           x.val / D ^ (off + len) = ∑ i ∈ Finset.univ.filter (fun i : Fin m => off + len ≤ i.val), (finFunctionFinEquiv.symm x i).val * D ^ (i.val - (off + len)) := by
@@ -3542,7 +3519,7 @@ private theorem codeBoxTable_getD (d r : ℕ) (boxes : FiniteBoxTable d r) (i j 
     rw [dif_pos halt]
   rw [hcb, flatGrid_getD (d ^ r) _ _ i.isLt j.isLt, dif_pos i.isLt, dif_pos j.isLt]
 
-/-- Exact Tarski semantics of `cInBoxTable` on `codeBoxTable d r boxes`! -/
+/-- Exact Tarski semantics of `cInBoxTable` on `codeBoxTable d r boxes`. -/
 theorem holdsCode_cInBoxTable_codeBoxTable (d r dep off : ℕ) (boxes : FiniteBoxTable d r)
     (env : ℕ → ℝ) :
     let pHat : LocalObs d r := fun σ τ =>
@@ -3630,7 +3607,7 @@ theorem envGateMat_prepend {dDbl base n : ℕ} (ls : List (List (ℕ × ℕ)))
     omega
   exact evalCx_cxVarAt_outer hlt v env
 
-/-! ### Part 7: Gate-vector bijection, Hermiticity, Compact-Sphere Openness & `canonicalEncodeLower_holds_iff` -/
+/-! ### Part 7: Gate-vector bijection, Hermiticity, Compact-Sphere Openness & `holdsCode_encodeLowerCode_iff` -/
 
 private theorem layerValidBool_eq_true_iff (period : ℕ) (L : List (ℕ × ℕ)) :
     layerValidBool period L = true ↔
@@ -3787,17 +3764,17 @@ private theorem isHermitian_shiftedEdge {D : ℕ} (hD : 0 < D) {a : LocalObs D 2
   have hL : (leftBlockOp (vacColOp hD (creationLeft hD a))).IsHermitian := by
     ext σ τ
     simp only [Matrix.conjTranspose_apply, leftBlockOp]
-    by_cases h : σ 1 = τ 1
+    by_cases h : σ ⟨1, Nat.one_lt_two⟩ = τ ⟨1, Nat.one_lt_two⟩
     · rw [if_pos h.symm, if_pos h]
-      have := congrFun (congrFun hDu.eq (fun _ => σ 0)) (fun _ => τ 0)
+      have := congrFun (congrFun hDu.eq (fun _ => σ ⟨0, Nat.zero_lt_two⟩)) (fun _ => τ ⟨0, Nat.zero_lt_two⟩)
       simpa [Matrix.conjTranspose_apply] using this
     · rw [if_neg (Ne.symm h), if_neg h, star_zero]
   have hR : (rightBlockOp (vacColOp hD (creationLeft hD a))).IsHermitian := by
     ext σ τ
     simp only [Matrix.conjTranspose_apply, rightBlockOp]
-    by_cases h : σ 0 = τ 0
+    by_cases h : σ ⟨0, Nat.zero_lt_two⟩ = τ ⟨0, Nat.zero_lt_two⟩
     · rw [if_pos h.symm, if_pos h]
-      have := congrFun (congrFun hDu.eq (fun _ => σ 1)) (fun _ => τ 1)
+      have := congrFun (congrFun hDu.eq (fun _ => σ ⟨1, Nat.one_lt_two⟩)) (fun _ => τ ⟨1, Nat.one_lt_two⟩)
       simpa [Matrix.conjTranspose_apply] using this
     · rw [if_neg (Ne.symm h), if_neg h, star_zero]
   unfold shiftedEdge
@@ -3815,7 +3792,7 @@ private theorem isHermitian_vacuumFreeEdge {D : ℕ} (hD : 0 < D) {a : LocalObs 
   rw [Matrix.IsHermitian, Matrix.conjTranspose_sub, hs.eq, hvp.eq]
 
 /-- **Compact-unit-sphere openness** for strict positivity of a continuous Hermitian quadratic form
-restricted to a closed positively-homogeneous cone `P` (handles `M I ± j > 0` AND `W_m(j) > ...` on `ψ 0 = 0`)! -/
+restricted to a closed positively-homogeneous cone `P` (handles `M I ± j > 0` and `W_m(j) > ...` on `ψ 0 = 0`). -/
 private theorem isOpen_forall_quad_pos {α ι : Type*} [TopologicalSpace α] [Fintype ι]
     (A : α → Matrix ι ι ℂ) (hA : ∀ i j, Continuous (fun x => A x i j))
     (P : (ι → ℂ) → Prop) (hP_closed : IsClosed {v : ι → ℂ | P v})
@@ -3905,7 +3882,7 @@ private theorem isOpen_forall_quad_pos {α ι : Type*} [TopologicalSpace α] [Fi
   exact pos_of_mul_pos_right hq_w (sq_nonneg _)
 
 /-- Entrywise continuity of `computedEdgeOf`, `shiftedEdge`, `vacuumFreeEdge`, `windowOp`,
-and openness of the strict Section 5 certificate inequalities in `(vU, pHat)`! -/
+and openness of the strict Section 5 certificate inequalities in `(vU, pHat)`. -/
 private theorem strict_cert_ineqs_open {d r period b m : ℕ}
     (hd : 2 ≤ d) (hb : 1 ≤ b) (hm : 2 ≤ m)
     (ls : List (List (ℕ × ℕ))) (M ε kVal gVal : ℝ) :
@@ -4080,7 +4057,7 @@ private theorem strict_cert_ineqs_open {d r period b m : ℕ}
     refine ((hcont_embSub _ (fun s t => hcont_vac _ _) σ τ).add
       (continuous_finset_sum _ (fun i _ => hcont_embSub (window_edge_bound i) hcont_vac σ τ))).add
       (hcont_embSub _ (fun s t => hcont_vac _ _) σ τ)
-  -- 5. Combine the 4 open sets via `isOpen_forall_quad_pos` and `isOpen_lt`!
+  -- 5. Combine the 4 open sets via `isOpen_forall_quad_pos` and `isOpen_lt`
   have hO1 : IsOpen {x : P | ∀ v : (Fin 2 → Fin ((d * d) ^ b)) → ℂ, v ≠ 0 →
       0 < (star v ⬝ᵥ (((M : ℂ) • 1 - vacuumFreeEdge hD (aFun x)) *ᵥ v)).re} := by
     have h := isOpen_forall_quad_pos (fun x : P => (M : ℂ) • 1 - vacuumFreeEdge hD (aFun x))
@@ -4277,7 +4254,7 @@ noncomputable def packGatesVec (dDbl : ℕ) (ls : List (List (ℕ × ℕ)))
     Fin (totalCircuitVars dDbl ls) → ℝ :=
   fun i => (packCircuitList dDbl ls gateU).getD i.val 0
 
-/-- Exact round-trip: `envGateMat` on `packGatesVec` recovers `gateU li gi` identically! -/
+/-- Exact round-trip: `envGateMat` on `packGatesVec` recovers `gateU li gi` identically. -/
 private theorem envGateMat_packGatesVec (dDbl : ℕ) (ls : List (List (ℕ × ℕ)))
     (gateU : ∀ (li gi : ℕ), LocalObs dDbl ((ls.getD li []).getD gi (0, 0)).2)
     {li gi : ℕ} (hli : li < ls.length) (hgi : gi < (ls.getD li []).length) :
@@ -4379,7 +4356,7 @@ private theorem envGateMat_packGatesVec (dDbl : ℕ) (ls : List (List (ℕ × �
     rw [heval_im, hget_at (2 * idx + 1) (by omega)]
     simpa [idx, N, Matrix.reindex_apply, Matrix.submatrix_apply] using hp.2
 
-/-- Entrywise closeness of gate families implies `dist < δ` on `packGatesVec`! -/
+/-- Entrywise closeness of gate families implies `dist < δ` on `packGatesVec`. -/
 private theorem dist_packGatesVec_lt (dDbl : ℕ) (ls : List (List (ℕ × ℕ)))
     (g₁ g₂ : ∀ (li gi : ℕ), LocalObs dDbl ((ls.getD li []).getD gi (0, 0)).2)
     {δ : ℝ} (hδ : 0 < δ)
@@ -4388,7 +4365,7 @@ private theorem dist_packGatesVec_lt (dDbl : ℕ) (ls : List (List (ℕ × ℕ))
     dist (packGatesVec dDbl ls g₁) (packGatesVec dDbl ls g₂) < δ := by
   rw [dist_pi_lt_iff hδ]
   intro k
-  -- Prove elementwise bound on `packCircuitList`!
+  -- Prove elementwise bound on `packCircuitList`
   have hzip : ∀ (L₁ L₂ : List ℝ), L₁.length = L₂.length →
       (∀ i < L₁.length, |L₁.getD i 0 - L₂.getD i 0| < δ) →
       ∀ i < L₁.length, dist (L₁.getD i 0) (L₂.getD i 0) < δ :=
@@ -4461,7 +4438,7 @@ private theorem dist_packGatesVec_lt (dDbl : ℕ) (ls : List (List (ℕ × ℕ))
 private theorem envGateMat_eq_packGatesVec (dDbl : ℕ) (ls : List (List (ℕ × ℕ)))
     (vU : Fin (totalCircuitVars dDbl ls) → ℝ) :
     packGatesVec dDbl ls (envGateMat (prependVec vU (fun _ => 0)) dDbl (totalCircuitVars dDbl ls) ls) = vU := by
-  -- Both sides agree on every gate's slice, hence everywhere!
+  -- Both sides agree on every gate's slice, hence everywhere
   funext k
   have hk_lt := k.isLt
   have h1 : ∀ li < ls.length, ∀ gi < (ls.getD li []).length,
@@ -4470,7 +4447,7 @@ private theorem envGateMat_eq_packGatesVec (dDbl : ℕ) (ls : List (List (ℕ ×
         dDbl (totalCircuitVars dDbl ls) ls li gi =
       envGateMat (prependVec vU (fun _ => 0)) dDbl (totalCircuitVars dDbl ls) ls li gi :=
     fun li hli gi hgi => envGateMat_packGatesVec dDbl ls _ hli hgi
-  -- Locate which `(li, gi, idx)` contains `k.val` in `totalCircuitVars dDbl ls`!
+  -- Locate which `(li, gi, idx)` contains `k.val` in `totalCircuitVars dDbl ls`
   have hloc : ∀ {α : Type} (L : List α) (d0 : α) (f : α → ℕ) (m : ℕ),
       m < natListSum (L.map f) →
       ∃ idx < L.length,
@@ -5168,7 +5145,7 @@ private theorem holdsCode_lowerCore_iff {d r : ℕ} (k : ℕ) (boxes : FiniteBox
   · intro hall vP
     exact (holdsCode_lowerInner_iff k boxes envU vP hD_eq hR_eq hd hb hm hcopM hcopE hcopK hcopG).mpr (hall _)
 
-/-- Exact Tarski semantics of `encodeLowerCode` when `lowerGuardBool k = true`! -/
+/-- Exact Tarski semantics of `encodeLowerCode` when `lowerGuardBool k = true`. -/
 private theorem holdsCode_encodeLowerCode_iff (d r : ℕ) (boxes : FiniteBoxTable d r) (h : ℚ) (t : ℕ) :
     let k := Nat.pair (Nat.pair d r) (Nat.pair (codeRat h) t)
     holdsCode (fun _ => 0) (encodeLowerCode ((((d, r), codeBoxTable d r boxes), codeRat h), t)) ↔
@@ -6067,7 +6044,7 @@ private theorem canonical_lower_complete (rcf : RCFDecider) (spec : SpinChainSpe
   exact hgoal (lPeriod k) (lB k) (lM k) (lPM k) (lPE k) (lPK k) (lPG k) (lLayers k) _ _
     hlPer hlB hlM hlPM hlPE hlPK hlPG hlLayers
 
-/-- **Main Unconditional Theorem (`canonical_lower_iff`, 100% Pure Mathlib, 0 External Inputs):**
+/-- **Main Semantic Deduction (`canonical_lower_iff`, given `rcf : RCFDecider`, zero physics inputs):**
 For every `rcf : RCFDecider`, `spec : SpinChainSpec`, valid rational entry name `name` for `spec`,
 and target rational `h > 0`:
 `(∃ t : ℕ, rcf.decide (canonicalEncodeLower spec.d spec.r (name.box t) h t) = true) ↔ HasFiniteCertificate spec h`. -/
@@ -6080,5 +6057,4 @@ theorem canonical_lower_iff (rcf : RCFDecider) (spec : SpinChainSpec)
    canonical_lower_complete rcf spec name hname h hh⟩
 
 end UniqueGroundState1DSpectralGap
-
 

@@ -10,19 +10,12 @@ namespace UniqueGroundState1DSpectralGap
 open scoped BigOperators
 open Filter Topology
 
-/-! ## Section 7: Effective size threshold, uniform over all on-site symmetry twists
+/-! ## Section 7: Effective size threshold
+Proves an effective size threshold uniform over all on-site symmetry twists in `thm_7_1_effective_size_threshold_of`.
+Also proves the contradiction lemma `section7_lower_contradiction` and that a search keeps its first answer.
+-/
 
-Proves Theorem 7.1 (`thm_7_1_effective_size_threshold_of`) using the frozen-bracket
-finite-query procedure `computeThresholdStep`:
-1. Freezing lemma: if `bracketAt` returns `some B` at some stage, then `firstFrozenBracket`
-   freezes permanently to the first such bracket `B₀` for all `t ≥ s₀`.
-2. Section 7 contradiction algebra: from witness `(a, c, e)` with `0 < a < 1 < c`, `0 < e`,
-   `c * l + 2 * e < a * q`, `-e / a ≤ b`, `(b + γ) * a ≤ normBWv < c * γ_{n,g} + e`,
-   we deduce `l < γ_{n,g}` for every `n ≥ 16 (m₂ + 1)^2` and every twist `g`.
-3. Termination and soundness for BOTH `γ = 0` (upper branch) and `γ > 0` (either `u < δ`
-   branch or `0 < l₁ < q < γ < u` two-sided branch). -/
-
-/-- Section 7 contradiction algebra: if `0 < a`, `0 < e`, `c * l + 2 * e < a * q`, `q < γ`,
+/-- Section 7 contradiction algebra: if `0 < a`, `0 < c`, `c * l + 2 * e < a * q`, `q < γ`,
 and `γ_{n,g} ≤ l` implies `∃ b normBWv, -e / a ≤ b ∧ (b + γ) * a ≤ normBWv ∧ normBWv < c * γ_{n,g} + e`,
 then `l < γ_{n,g}`. -/
 theorem section7_lower_contradiction {a c e l q γ γng : ℝ}
@@ -42,7 +35,7 @@ theorem section7_lower_contradiction {a c e l q γ γng : ℝ}
   linarith
 
 /-- Helper for `List.findSome?` on `List.range`: if `f s = some v`, then for all `t ≥ s`,
-`(List.range (t + 1)).findSome? f` is `some w` (and equals the FIRST hit). -/
+`(List.range (t + 1)).findSome? f` is `some w` (and equals the first hit). -/
 theorem range_findSome?_some_of_hit {α : Type*} (f : ℕ → Option α) {s : ℕ} {v : α}
     (hs : f s = some v) (t : ℕ) (hst : s ≤ t) :
     ∃ w : α, (List.range (t + 1)).findSome? f = some w := by
@@ -63,7 +56,7 @@ theorem range_findSome?_exists {α : Type*} (f : ℕ → Option α) {t : ℕ} {w
   exact ⟨s, by have := List.mem_range.mp hs_mem; omega, hfs⟩
 
 /-- Stability (freezing) of `(List.range (t + 1)).findSome? f`: once it returns `some B` at
-stage `t₀`, it returns the EXACT SAME `some B` for every `t ≥ t₀`! -/
+stage `t₀`, it returns the exact same `some B` for every `t ≥ t₀`. -/
 theorem range_findSome?_stable {α : Type*} (f : ℕ → Option α) {t₀ t : ℕ} {B : α}
     (ht : t₀ ≤ t) (h0 : (List.range (t₀ + 1)).findSome? f = some B) :
     (List.range (t + 1)).findSome? f = some B := by
@@ -76,7 +69,7 @@ theorem range_findSome?_stable {α : Type*} (f : ℕ → Option α) {t₀ t : �
 
 /-- Proof of **Theorem 7.1 (Effective size threshold, uniform in all on-site symmetry twists)**. -/
 theorem thm_7_1_effective_size_threshold_of
-    (hCertIff : ∀ (spec : SpinChainSpec) (_bg : ChainBackgroundInputs spec) (h : ℚ),
+    {Bg : SpinChainSpec → Sort*} (hCertIff : ∀ (spec : SpinChainSpec) (_bg : Bg spec) (h : ℚ),
       0 < h →
       (HasFiniteCertificate spec h ↔
         ∃ ω : InfiniteLineState spec.d,
@@ -84,7 +77,7 @@ theorem thm_7_1_effective_size_threshold_of
     (enc : RCFEncoders) (rcf : RCFDecider)
     (real : UniformRCFRealization enc rcf) :
     let alg := buildUniformAlgorithms enc rcf
-    ∀ (spec : SpinChainSpec) (_bg : ChainBackgroundInputs spec)
+    ∀ (spec : SpinChainSpec) (_bg : Bg spec)
       (name : EntryName spec.d spec.r),
       NamesInteraction spec name →
       ∀ (ω : InfiniteLineState spec.d),
@@ -124,7 +117,7 @@ theorem thm_7_1_effective_size_threshold_of
     rw [upperAcceptedBy_eq_true] at hacc
     obtain ⟨s', _, hs'⟩ := hacc
     exact real.upper_sound spec name hname ω hω (posRatEnum i) (posRatEnum_pos i) s' hs'
-  -- Helper: any bracket returned by `bracketAt s` is valid!
+  -- Helper: any bracket returned by `bracketAt s` is valid
   have hbracket_valid : ∀ s : ℕ, ∀ l₁ q u : ℚ,
       alg.bracketAt spec.d spec.r name δ s = some (l₁, q, u) →
       bulkGap spec ω < (u : ℝ) ∧
@@ -161,10 +154,10 @@ theorem thm_7_1_effective_size_threshold_of
         · simp only [hcond] at hbr
           exact absurd hbr (by simp)
   constructor
-  · -- Part 1: Halting! First show `∃ s₀ B, firstFrozenBracket s₀ = some B`.
+  · -- Part 1: Halting. First show `∃ s₀ B, firstFrozenBracket s₀ = some B`.
     have hbr_ex : ∃ s₀ B, alg.firstFrozenBracket spec.d spec.r name δ s₀ = some B := by
       by_cases hsmall_gap : bulkGap spec ω < (δ : ℝ)
-      · -- Case A: `γ < δ` (covers `γ = 0` AND any `γ < δ`!).
+      · -- Case A: `γ < δ` (covers `γ = 0` and any `γ < δ`).
         obtain ⟨u₀, hu₀_gt, hu₀_lt⟩ := exists_rat_btwn hsmall_gap
         have hu₀_pos : 0 < u₀ := by
           have : (0 : ℝ) < (u₀ : ℝ) := lt_of_le_of_lt hgap_nn hu₀_gt
@@ -187,7 +180,7 @@ theorem thm_7_1_effective_size_threshold_of
           unfold UniformAlgorithms.bracketAt; rw [hu_eq]; dsimp only; simp [hu_lt_δ]
         obtain ⟨B, hB⟩ := range_findSome?_some_of_hit (alg.bracketAt spec.d spec.r name δ) hbr s le_rfl
         exact ⟨s, B, hB⟩
-      · -- Case B: `δ ≤ γ` (so `γ > 0`!). Pick `0 < l₀ < q₀ < γ < u₀` with `u₀ - l₀ < δ`.
+      · -- Case B: `δ ≤ γ` (so `γ > 0`). Pick `0 < l₀ < q₀ < γ < u₀` with `u₀ - l₀ < δ`.
         push Not at hsmall_gap
         have hgap_pos : 0 < bulkGap spec ω := lt_of_lt_of_le hδr hsmall_gap
         obtain ⟨l₀, hl₀_gt, hl₀_lt⟩ :=
@@ -213,7 +206,7 @@ theorem thm_7_1_effective_size_threshold_of
         obtain ⟨mu, hmu⟩ := real.upper_complete spec name hname ω hω huniq u₀ hu₀_gt
         let s : ℕ := max (max il sl) (max (max iq sq) (max iu mu))
         -- At stage `s`: `runningUpper s = some u` (`u ≤ u₀`, `u > γ ≥ δ`), `runningLower s ≥ q₀ > l₀`,
-        -- and `runningSubLower s ≥ l₀ > 0`!
+        -- and `runningSubLower s ≥ l₀ > 0`
         have hup_hit : ∃ u : ℚ, alg.runningUpper spec.d spec.r name s = some u ∧ u ≤ u₀ := by
           unfold UniformAlgorithms.runningUpper
           have hacc : alg.upperAcceptedBy spec.d spec.r name (posRatEnum iu) s = true := by
@@ -272,13 +265,13 @@ theorem thm_7_1_effective_size_threshold_of
           simp [hu_not_lt, hcond]
         obtain ⟨B, hB⟩ := range_findSome?_some_of_hit (alg.bracketAt spec.d spec.r name δ) hbr s le_rfl
         exact ⟨s, B, hB⟩
-    -- Now freeze `B = (l₁, q, u)` at `s₀` and wait for the cutoff witness hits!
+    -- Now freeze `B = (l₁, q, u)` at `s₀` and wait for the cutoff witness hits
     obtain ⟨s₀, ⟨l₁, q, u⟩, hfrz⟩ := hbr_ex
     obtain ⟨s_br, _, hbr_at⟩ := range_findSome?_exists _ hfrz
     obtain ⟨hu_gt, hcase⟩ := hbracket_valid s_br l₁ q u hbr_at
     obtain ⟨s₁, m₁, hm₁⟩ := real.threshold_upper_complete spec name hname ω hω huniq u hu_gt
     rcases hcase with ⟨rfl, _⟩ | ⟨hl₁_pos, hlt_q, hq_lt, _⟩
-    · -- `l₁ = 0` branch: upper cutoff alone suffices!
+    · -- `l₁ = 0` branch: upper cutoff alone suffices
       let T := max s₀ s₁
       have hfrzT := range_findSome?_stable _ (le_max_left s₀ s₁) hfrz
       obtain ⟨m₁', hm₁'⟩ := range_findSome?_some_of_hit
@@ -289,7 +282,7 @@ theorem thm_7_1_effective_size_threshold_of
       dsimp only
       rw [hm₁']
       simp
-    · -- `0 < l₁ < q < γ` branch: wait for both `s₁` and `s₂` independently!
+    · -- `0 < l₁ < q < γ` branch: wait for both `s₁` and `s₂` independently
       obtain ⟨s₂, m₂, hm₂⟩ :=
         real.threshold_lower_complete spec name hname ω hω huniq l₁ q hl₁_pos hlt_q hq_lt
       let T := max s₀ (max s₁ s₂)
@@ -305,7 +298,7 @@ theorem thm_7_1_effective_size_threshold_of
       dsimp only
       rw [hm₁', hm₂']
       simp [hl₁_ne]
-  · -- Part 2: Soundness at EVERY halting stage `t`!
+  · -- Part 2: Soundness at every halting stage `t`
     intro t n₀ hn₀ n hn hle g
     unfold UniformAlgorithms.computeThresholdStep at hn₀
     cases hfrz : alg.firstFrozenBracket spec.d spec.r name δ t with

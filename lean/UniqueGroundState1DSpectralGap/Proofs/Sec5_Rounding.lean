@@ -1,7 +1,7 @@
 -- Copyright (C) Dave Goel 2026--now. Licensed under the Apache License 2.0; see LICENSE.
 module
 
-public import UniqueGroundState1DSpectralGap.Defs.CertificatesAndAlgorithms
+public import UniqueGroundState1DSpectralGap.Defs.Procedures
 public import Mathlib.Analysis.Matrix.PosDef
 public import Mathlib.RingTheory.Algebraic.Basic
 public import Mathlib.Topology.Algebra.Field
@@ -14,21 +14,22 @@ namespace UniqueGroundState1DSpectralGap
 open scoped BigOperators Matrix ComplexOrder
 open Filter Topology
 
-/-! ## Section 5 Pure-Mathlib Deductions: Window Telescoping, Mutual Orthogonality, and
+/-! ## Section 5: Window Telescoping, Mutual Orthogonality, and
 Gram–Schmidt Algebraic Unitary Rounding
 
-Unconditional pure-Mathlib proofs (zero external inputs):
+This file proves:
 1. `windowOp_shiftedEdge`: exact telescoping `W_m(a') = W_m(a)` on any window of `m ≥ 2` blocks.
-2. `windowOp_vac_norm_sq_ge`: mutual orthogonality of 1-defect (`u + v`) and 2-defect (`w`)
-   components of `W_m(a)|0^m⟩`, proving `‖z‖² ≤ ‖W_m(a)|0^m⟩‖²` directly!
+2. `residualVacVec_norm_sq_le_windowOp_vac` (for `m ≥ 2` and zero vacuum diagonal): mutual
+   orthogonality of 1-defect (`u + v`) and 2-defect (`w`) components of `W_m(a)|0^m⟩`, proving
+   `‖z‖² ≤ ‖W_m(a)|0^m⟩‖²`.
 3. `exists_algebraic_unitary_close`: Gram–Schmidt orthonormalization of rational complex
    approximants proves that every finite complex unitary `U` admits an algebraic unitary `U_alg`
    (`IsAlgebraic ℚ` real and imaginary parts, `U_alg * U_algᴴ = 1`, `U_algᴴ * U_alg = 1`)
    within any prescribed entrywise tolerance `t > 0`.
-4. Continuity of `computedEdgeMatrix`, `vacuumFreeEdge`, `residualVacVec`, and `windowOp`
-   in the finite gate matrices and interaction matrix `spec.p`, showing that strict Section 5
-   inequalities (10)–(11) are open conditions preserved by algebraic unitary rounding AND by
-   narrow rational entry boxes. -/
+4. Downstream continuity of `computedEdgeMatrix`, `vacuumFreeEdge`, `residualVacVec`, and `windowOp`
+   in the finite gate matrices and interaction matrix `spec.p` is proved in
+   `Sec5_UnroundedToRounded.lean` (feeding `round_unrounded_circuit_of_eq13`) and in
+   `RCF_LowerEncoder.lean` (`strict_cert_ineqs_open`). -/
 
 /-! ### Part 1: Window telescoping `W_m(a') = W_m(a)` -/
 
@@ -89,38 +90,37 @@ theorem windowOp_shiftedEdge {D : ℕ} (hD : 0 < D) (m : ℕ) (hm : 2 ≤ m) (a 
   let Du := vacColOp hD u
   have hDu00 : Du (fun _ => z0) (fun _ => z0) = 0 := by
     simp [Du, vacColOp, hu0, z0]
-  -- Check left/right vacuum compressions of `leftBlockOp Du` and `rightBlockOp Du`!
+  -- Check left/right vacuum compressions of `leftBlockOp Du` and `rightBlockOp Du`
   have hl_left : leftVacuumCompress hD (leftBlockOp Du) = 0 := by
     ext σ τ
     simp only [leftVacuumCompress, leftBlockOp, Matrix.zero_apply]
-    have h10 : (1 : Fin 2) ≠ 0 := by decide
-    have h00' : (0 : Fin 2) = 0 := rfl
-    simp only [h10, ↓reduceIte, h00']
+    have h10 : (⟨1, Nat.one_lt_two⟩ : Fin 2) ≠ ⟨0, Nat.zero_lt_two⟩ := by decide
+    simp only [h10, ↓reduceIte]
     split_ifs
     · exact hDu00
     · rfl
   have hl_right : leftVacuumCompress hD (rightBlockOp Du) = Du := by
     ext σ τ
     simp only [leftVacuumCompress, rightBlockOp]
-    have h10 : (1 : Fin 2) ≠ 0 := by decide
+    have h10 : (⟨1, Nat.one_lt_two⟩ : Fin 2) ≠ ⟨0, Nat.zero_lt_two⟩ := by decide
     simp only [h10, ↓reduceIte]
     congr 1 <;> (funext i; fin_cases i; rfl)
   have hr_left : rightVacuumCompress hD (leftBlockOp Du) = Du := by
     ext σ τ
     simp only [rightVacuumCompress, leftBlockOp]
-    have h10 : (1 : Fin 2) ≠ 0 := by decide
+    have h10 : (⟨1, Nat.one_lt_two⟩ : Fin 2) ≠ ⟨0, Nat.zero_lt_two⟩ := by decide
     simp only [h10, ↓reduceIte]
     congr 1 <;> (funext i; fin_cases i; rfl)
   have hr_right : rightVacuumCompress hD (rightBlockOp Du) = 0 := by
     ext σ τ
     simp only [rightVacuumCompress, rightBlockOp, Matrix.zero_apply]
-    have h10 : (1 : Fin 2) ≠ 0 := by decide
+    have h10 : (⟨1, Nat.one_lt_two⟩ : Fin 2) ≠ ⟨0, Nat.zero_lt_two⟩ := by decide
     simp only [h10, ↓reduceIte]
     split_ifs
     · exact hDu00
     · rfl
   -- Check `embedSubinterval i _ (leftBlockOp Du) = embedSubinterval i _ Du` and
-  -- `embedSubinterval i _ (rightBlockOp Du) = embedSubinterval (i + 1) _ Du`!
+  -- `embedSubinterval i _ (rightBlockOp Du) = embedSubinterval (i + 1) _ Du`
   have hemb_left : ∀ i : Fin (m - 1),
       embedSubinterval i.val (window_edge_bound i) (leftBlockOp Du) =
       embedSubinterval i.val (by have := i.isLt; omega : i.val + 1 ≤ m) Du := by
@@ -142,15 +142,14 @@ theorem windowOp_shiftedEdge {D : ℕ} (hD : 0 < D) (m : ℕ) (hm : 2 ≤ m) (a 
         exact ⟨fun k hk => h k (by omega), h ⟨i.val + 1, by omega⟩ (by dsimp only; omega)⟩
     by_cases hR : ∀ k : Fin m, (k.val < i.val ∨ i.val + 1 ≤ k.val) → σ k = τ k
     · obtain ⟨h1, h2⟩ := hcond.mpr hR
-      rw [if_pos h1, if_pos hR]
-      have h2' : σ ⟨i.val + (1 : Fin 2).val, by omega⟩ = τ ⟨i.val + (1 : Fin 2).val, by omega⟩ := h2
-      rw [if_pos h2']
+      rw [if_pos h1, if_pos hR]; dsimp only
+      rw [if_pos h2]
       congr 1 <;> (funext j; fin_cases j; rfl)
     · rw [if_neg hR]
       by_cases h1 : ∀ k : Fin m, (k.val < i.val ∨ i.val + 2 ≤ k.val) → σ k = τ k
-      · have h2 : σ ⟨i.val + (1 : Fin 2).val, by omega⟩ ≠ τ ⟨i.val + (1 : Fin 2).val, by omega⟩ :=
+      · have h2 : σ ⟨i.val + 1, by omega⟩ ≠ τ ⟨i.val + 1, by omega⟩ :=
           fun h => hR (hcond.mp ⟨h1, h⟩)
-        rw [if_pos h1, if_neg h2]
+        rw [if_pos h1]; dsimp only; rw [if_neg h2]
       · rw [if_neg h1]
   have hemb_right : ∀ i : Fin (m - 1),
       embedSubinterval i.val (window_edge_bound i) (rightBlockOp Du) =
@@ -173,17 +172,17 @@ theorem windowOp_shiftedEdge {D : ℕ} (hD : 0 < D) (m : ℕ) (hm : 2 ≤ m) (a 
         exact ⟨fun k hk => h k (by omega), h ⟨i.val, by omega⟩ (by dsimp only; omega)⟩
     by_cases hR : ∀ k : Fin m, (k.val < i.val + 1 ∨ i.val + 1 + 1 ≤ k.val) → σ k = τ k
     · obtain ⟨h1, h2⟩ := hcond.mpr hR
-      rw [if_pos h1, if_pos hR]
-      have h2' : σ ⟨i.val + (0 : Fin 2).val, by omega⟩ = τ ⟨i.val + (0 : Fin 2).val, by omega⟩ := h2
+      rw [if_pos h1, if_pos hR]; dsimp only
+      have h2' : σ ⟨i.val + 0, by omega⟩ = τ ⟨i.val + 0, by omega⟩ := h2
       rw [if_pos h2']
       congr 1 <;> (funext j; fin_cases j; rfl)
     · rw [if_neg hR]
       by_cases h1 : ∀ k : Fin m, (k.val < i.val ∨ i.val + 2 ≤ k.val) → σ k = τ k
-      · have h2 : σ ⟨i.val + (0 : Fin 2).val, by omega⟩ ≠ τ ⟨i.val + (0 : Fin 2).val, by omega⟩ :=
+      · have h2 : σ ⟨i.val + 0, by omega⟩ ≠ τ ⟨i.val + 0, by omega⟩ :=
           fun h => hR (hcond.mp ⟨h1, h⟩)
-        rw [if_pos h1, if_neg h2]
+        rw [if_pos h1]; dsimp only; rw [if_neg h2]
       · rw [if_neg h1]
-  -- Telescope!
+  -- Telescope
   have hdiff : windowOp hD m hm (rightBlockOp Du - leftBlockOp Du) = 0 := by
     unfold windowOp
     rw [leftVacuumCompress_sub, rightVacuumCompress_sub, hl_right, hl_left, hr_right, hr_left,
@@ -221,9 +220,9 @@ theorem windowOp_shiftedEdge {D : ℕ} (hD : 0 < D) (m : ℕ) (hm : 2 ≤ m) (a 
 /-! ### Part 2: Mutual orthogonality on `W_m(a)|0^m⟩` (`‖z‖² ≤ ‖W_m(a)|0^m⟩‖²`) -/
 
 /-- **Mutual orthogonality (Section 5, "Removing creation terms"):**
-For any two-block edge matrix `a` with `a |00⟩⟨00| = 0` and any `m ≥ 2`, the 1-defect and
+For any two-block edge matrix `a` with vanishing vacuum diagonal entry `a (fun _ => ⟨0, hD⟩) (fun _ => ⟨0, hD⟩) = 0` and any `m ≥ 2`, the 1-defect and
 2-defect components of `W_m(a)|0^m⟩` are pairwise orthogonal, proving
-`‖residualVacVec hD a‖² ≤ ‖W_m(a)|0^m⟩‖²` directly in pure Mathlib! -/
+`‖residualVacVec hD a‖² ≤ ‖W_m(a)|0^m⟩‖²`. -/
 theorem residualVacVec_norm_sq_le_windowOp_vac {D : ℕ} (hD : 0 < D) (m : ℕ) (hm : 2 ≤ m)
     (a : LocalObs D 2) (h00 : a (fun _ => ⟨0, hD⟩) (fun _ => ⟨0, hD⟩) = 0) :
     let z0 : Fin D := ⟨0, hD⟩
@@ -234,7 +233,7 @@ theorem residualVacVec_norm_sq_le_windowOp_vac {D : ℕ} (hD : 0 < D) (m : ℕ) 
   rw [← windowOp_shiftedEdge hD m hm a]
   let a' := shiftedEdge hD a
   let z := residualVacVec hD a
-  -- Key properties of `a'` on `|00⟩`: `a' (z0, z0) (z0, z0) = 0` and `a' (α, z0) (z0, z0) = 0` for all `α`!
+  -- Key properties of `a'` on `|00⟩`: `a' (z0, z0) (z0, z0) = 0` and `a' (α, z0) (z0, z0) = 0` for all `α`
   have ha'_left0 : ∀ α : Fin D, a' (fun t => if t = 0 then α else z0) (fun _ => z0) = 0 := by
     intro α
     have h10 : (1 : Fin 2) ≠ 0 := by decide
@@ -245,24 +244,10 @@ theorem residualVacVec_norm_sq_le_windowOp_vac {D : ℕ} (hD : 0 < D) (m : ℕ) 
       rw [hfn]
       simp [a', shiftedEdge, leftBlockOp, rightBlockOp, vacColOp, creationLeft, h00, z0]
     · simp [a', shiftedEdge, leftBlockOp, rightBlockOp, vacColOp, creationLeft, hα, h10, z0]
-  -- Pick ONE concrete injection `embed2 : (Fin 2 → Fin D) → (Fin m → Fin D)` mapping:
-  -- - `(z0, α)` (`α ≠ z0`) to the 1-defect configuration at site `0`: `fun k => if k.val = 0 then α else z0`
-  -- - `(α, β)` (`α ≠ z0, β ≠ z0`) to the 2-defect configuration at `(0, 1)`: `fun k => if k.val = 0 then α else if k.val = 1 then β else z0`
-  -- Wait: even simpler! Only configurations with `τ 1 ≠ z0` have `z τ ≠ 0` (since `ha'_left0` kills `τ 1 = z0`!)!
-  -- And map EVERY `τ` with `τ 1 ≠ z0` to `σ_τ := fun k => if k.val = 0 then τ 0 else if k.val = 1 then τ 1 else z0`!
-  -- CHECK THIS:
-  -- 1. If `τ = (z0, α)` (`α ≠ z0`), then `σ_τ` has defect ONLY at site `1` (`k.val = 1`), so in `W_m(a')`:
-  --    - `l(a')_0`: requires `σ_τ k = z0` for `k ≥ 1`, FALSE since `σ_τ 1 = α ≠ z0` -> contributes `0`!
-  --    - edge `0 = (0, 1)`: requires `σ_τ k = z0` for `k ≥ 2`, TRUE -> contributes `a' (z0, α) (z0, z0) = z τ`!
-  --    - edge `1 = (1, 2)`: requires `σ_τ k = z0` for `k ≠ 1, 2`, TRUE -> contributes `a' (α, z0) (z0, z0) = 0` by `ha'_left0`!
-  --    - edge `i ≥ 2`: requires `σ_τ 1 = z0`, FALSE -> contributes `0`!
-  --    - `r(a')_{m-1}`: if `m = 2`, `m - 1 = 1`, contributes `a' (α, z0) (z0, z0) = 0` by `ha'_left0`; if `m ≥ 3`, requires `σ_τ 1 = z0`, FALSE -> contributes `0`!
-  -- 2. If `τ = (α, β)` (`α ≠ z0, β ≠ z0`), then `σ_τ` has defects at BOTH `0` and `1`:
-  --    - `l(a')_0`: requires `σ_τ 1 = z0`, FALSE -> `0`!
-  --    - edge `0 = (0, 1)`: contributes `a' (α, β) (z0, z0) = z τ`!
-  --    - edge `i ≥ 1`: requires `σ_τ 0 = z0`, FALSE -> `0`!
-  --    - `r(a')_{m-1}`: requires `σ_τ 0 = z0`, FALSE -> `0`!
-  -- EVERY SINGLE `τ` with `τ 1 ≠ z0` maps INJECTIVELY to `σ_τ` with `windowOp hD m hm a' σ_τ vac = z τ`!!
+  -- Only configurations `τ` with `τ 1 ≠ z0` have `z τ ≠ 0`, by `ha'_left0`. Each of them goes to
+  -- `σ_τ := fun k => if k.val = 0 then τ 0 else if k.val = 1 then τ 1 else z0`, and this map is injective.
+  -- In `windowOp hD m hm a' σ_τ vac` only the edge `(0, 1)` contributes, and it gives `z τ`: the other terms ask for
+  -- `σ_τ 0 = z0` or `σ_τ 1 = z0`, or they are `0` by `ha'_left0`.
   let S : Finset (Fin 2 → Fin D) := Finset.univ.filter (fun τ => τ 1 ≠ z0)
   have hsum_S : ∑ τ : Fin 2 → Fin D, ‖z τ‖ ^ 2 = ∑ τ ∈ S, ‖z τ‖ ^ 2 := by
     symm
@@ -293,18 +278,18 @@ theorem residualVacVec_norm_sq_le_windowOp_vac {D : ℕ} (hD : 0 < D) (m : ℕ) 
       have hnot : ¬ ∀ k : Fin m, (k.val < 0 ∨ 0 + 1 ≤ k.val) → emb τ k = vac k := by
         intro h; have h1 := h ⟨1, by omega⟩ (by dsimp only; omega); simp [emb, vac] at h1; exact hτ1 h1
       rw [if_neg hnot]
-    -- Term 3: `r(a')_{m-1}` vanishes!
+    -- Term 3: `r(a')_{m-1}` vanishes
     have ht3 : embedSubinterval (m - 1) (window_right_bound hm) (rightVacuumCompress hD a') (emb τ) vac = 0 := by
       unfold embedSubinterval rightVacuumCompress
       by_cases hm2 : m = 2
       · split_ifs with hout
-        · have hfn : (fun i : Fin 2 => if i = 0 then emb τ ⟨m - 1 + (0 : Fin 1).val, by omega⟩ else ⟨0, hD⟩) =
+        · have hfn : (fun i : Fin 2 => if i = ⟨0, Nat.zero_lt_two⟩ then emb τ ⟨m - 1 + 0, by omega⟩ else ⟨0, hD⟩) =
               (fun t => if t = 0 then emb τ ⟨m - 1, by omega⟩ else z0) := by
             funext t; fin_cases t <;> rfl
-          have hvac : (fun i : Fin 2 => if i = 0 then vac ⟨m - 1 + (0 : Fin 1).val, by omega⟩ else ⟨0, hD⟩) =
+          have hvac : (fun i : Fin 2 => if i = ⟨0, Nat.zero_lt_two⟩ then vac ⟨m - 1 + 0, by omega⟩ else ⟨0, hD⟩) =
               (fun _ => z0) := by
             funext t; fin_cases t <;> rfl
-          rw [hfn, hvac]
+          dsimp only; rw [hfn, hvac]
           exact ha'_left0 (emb τ ⟨m - 1, by omega⟩)
         · rfl
       · have hnot : ¬ ∀ k : Fin m, (k.val < m - 1 ∨ m - 1 + 1 ≤ k.val) → emb τ k = vac k := by
@@ -367,8 +352,6 @@ def IsAlgComplex (z : ℂ) : Prop :=
   IsAlgebraic ℚ z.re ∧ IsAlgebraic ℚ z.im
 
 theorem isAlgComplex_zero : IsAlgComplex 0 := ⟨isAlgebraic_zero, isAlgebraic_zero⟩
-theorem isAlgComplex_ofRat (q : ℚ) : IsAlgComplex (q : ℂ) :=
-  ⟨by simpa using isAlgebraic_algebraMap (R := ℚ) (A := ℝ) q, by simpa using isAlgebraic_zero⟩
 theorem isAlgComplex_add {z w : ℂ} (hz : IsAlgComplex z) (hw : IsAlgComplex w) :
     IsAlgComplex (z + w) := ⟨hz.1.add hw.1, hz.2.add hw.2⟩
 theorem isAlgComplex_sub {z w : ℂ} (hz : IsAlgComplex z) (hw : IsAlgComplex w) :
@@ -395,7 +378,9 @@ theorem isAlgComplex_sum {ι : Type*} (s : Finset ι) (f : ι → ℂ)
     exact isAlgComplex_add (hf a (Finset.mem_insert_self a s))
       (ih (fun i hi => hf i (Finset.mem_insert_of_mem hi)))
 
-/-- Explicit recursive Gram–Schmidt orthonormalization on the columns of an `N × N` complex matrix. -/
+/-- Recursive Gram–Schmidt column step on an `N × N` complex matrix `A`, returning `0` when
+the index is out of range or the orthogonalized residual norm vanishes (nondegeneracy /
+orthonormality is established separately under the perturbation hypotheses below). -/
 noncomputable def gsCol {N : ℕ} (A : Matrix (Fin N) (Fin N) ℂ) : ℕ → (Fin N → ℂ)
   | 0 =>
     if h0 : 0 < N then
@@ -412,7 +397,10 @@ noncomputable def gsCol {N : ℕ} (A : Matrix (Fin N) (Fin N) ℂ) : ℕ → (Fi
       if nrm = 0 then 0 else (nrm⁻¹ : ℝ) • v
     else 0
 
-/-- Column-orthonormalized matrix `gsMatrix A i j = gsCol A j.val i`. -/
+/-- Matrix `gsMatrix A i j = gsCol A j.val i` assembled from the recursive Gram–Schmidt column
+steps `gsCol A` (returning zero columns wherever a residual norm vanishes; eventual column
+orthonormality through `k < N` near a unitary `U` is proved separately in
+`gsCol_continuousAt_and_unitary`, and used in `exists_algebraic_unitary_close`). -/
 noncomputable def gsMatrix {N : ℕ} (A : Matrix (Fin N) (Fin N) ℂ) : Matrix (Fin N) (Fin N) ℂ :=
   fun i j => gsCol A j.val i
 
@@ -481,9 +469,10 @@ theorem gsCol_isAlgComplex {N : ℕ} (A : Matrix (Fin N) (Fin N) ℂ)
           exact isAlgComplex_real_inv_mul hnorm_alg (hv_alg i)
       · rw [dif_neg hk]; exact isAlgComplex_zero
 
-/-- At any unitary matrix `U`, `gsCol` is continuous at `U`, equals column `k` of `U`, and
-every intermediate vector `v_k` has nonzero norm in a neighborhood of `U` (making `gsMatrix A`
-strictly unitary near `U`)! -/
+/-- For any unitary matrix `U` (`Uᴴ * U = 1`) and `k < N`, `gsCol · k` is continuous at `U`,
+equals column `k` of `U`, and the columns `gsCol · 0, …, gsCol · k` are orthonormal in a
+neighborhood of `U` (used in `exists_algebraic_unitary_close` to obtain a unitary `gsMatrix A`
+near `U`). -/
 theorem gsCol_continuousAt_and_unitary {N : ℕ} (U : Matrix (Fin N) (Fin N) ℂ)
     (hU : Uᴴ * U = 1) :
     ∀ k (hk : k < N),
@@ -668,7 +657,7 @@ theorem gsCol_continuousAt_and_unitary {N : ℕ} (U : Matrix (Fin N) (Fin N) ℂ
           rw [star_smul, smul_dotProduct, hrev, hv_orth ⟨j₂.val, h2⟩, star_zero, smul_zero]
         · exfalso; apply hne; apply Fin.ext; have := j₁.isLt; have := j₂.isLt; omega
 
-/-- **Gram–Schmidt Algebraic Unitary Rounding Theorem (100% pure Mathlib):**
+/-- **Gram–Schmidt Algebraic Unitary Rounding Theorem:**
 For any finite type `ι`, any unitary matrix `U : Matrix ι ι ℂ` (`U * Uᴴ = 1 ∧ Uᴴ * U = 1`),
 and any `t > 0`, there exists an algebraic unitary matrix `U_alg` (`IsAlgComplex` entries,
 `U_alg * U_algᴴ = 1`, `U_algᴴ * U_alg = 1`) with `∀ i j, ‖U_alg i j - U i j‖ < t`. -/
@@ -685,7 +674,7 @@ theorem exists_algebraic_unitary_close {ι : Type*} [Fintype ι] [DecidableEq ι
     dsimp only [UN]
     rw [Matrix.reindex_apply, Matrix.conjTranspose_submatrix, Matrix.submatrix_mul_equiv _ _ _ e.symm _, hU2]
     exact Matrix.submatrix_one_equiv e.symm
-  -- Continuity of `gsMatrix` at `UN` and unitarity in a neighborhood of `UN`!
+  -- Continuity of `gsMatrix` at `UN` and unitarity in a neighborhood of `UN`
   have hgs_cont : ContinuousAt (fun (A : Fin N → Fin N → ℂ) => (fun i j => gsMatrix (Matrix.of A) i j))
       (fun i j => UN i j) := by
     refine continuousAt_pi.mpr (fun i => continuousAt_pi.mpr (fun j => ?_))
@@ -725,7 +714,7 @@ theorem exists_algebraic_unitary_close {ι : Type*} [Fintype ι] [DecidableEq ι
     linarith
   have hboth := hgs_orth_ev.and hclose_ev
   obtain ⟨δ, hδ_pos, hδ_ball⟩ := Metric.eventually_nhds_iff.mp hboth
-  -- Pick a rational complex matrix `A_rat` within `δ` of `UN`!
+  -- Pick a rational complex matrix `A_rat` within `δ` of `UN`
   have hex_rat : ∀ i j : Fin N, ∃ (qRe qIm : ℚ),
       ‖(((qRe : ℝ) : ℂ) + ((qIm : ℝ) : ℂ) * Complex.I) - UN i j‖ < δ := by
     intro i j

@@ -13,32 +13,27 @@ open Filter Topology MeasureTheory
 /-! ## Section 4 (Part 5): Dyson transport unitary `U_s`, ball telescoping & Equation (9)
 
 Proves completely from first principles:
-1. Global Peano–Baker / Dyson series solver `dysonUnitary K` for `U'_s = i U_s K(s)`, `U_0 = 1`,
-   for any continuous Hermitian family `K : ℝ → Matrix ι ι ℂ` on `[0, 1]` (clamped outside `[0, 1]`):
-   existence, `HasDerivAt` at every `s ∈ [0, 1]`, and unitarity `U_s * U_sᴴ = 1 ∧ U_sᴴ * U_s = 1`.
-2. Reverse transport family `Y_t = (U (s - t))ᴴ * U s` obeying `Y_0 = 1`, `Y_s = U s`,
-   `HasDerivAt Y (I • (K (s - t) * Y t)) t`.
+1. Global Peano–Baker / Dyson series solver `dysonUnitary K` for `U'_s = i U_s K(s)`, `U_0 = 1`:
+   `dysonUnitary_props` takes a globally continuous, uniformly bounded Hermitian family `K` on `ℝ`
+   (clamping via `clamp01` reduces a Hermitian family continuous on `[0, 1]` to that setting).
+2. Reverse transport family `Y_t = (U (s - t))ᴴ * U s` (`transportY_props`, for `h > 0` and
+   `0 ≤ t ≤ s ≤ 1`): `Y_0 = 1`, `Y_s = U s`, `HasDerivAt Y (I • (K (s - t) * Y t)) t`.
 3. Ball telescoping `E_r(x, A)` of `D_{s-t}(V_x)` on `ringBall P.L x r`, numerical series bound
-   `4 * (1 + 2 * ∑_{r=1}^R (2r+1)^5 / r^7) ≤ 4000`, and **Equation (9)**:
+   `4 * (1 + 2 * ∑_{r=1}^R (2r+1)^5 / r^7) ≤ 4000`, and **Equation (9)**
+   (under `0 < h`, `s ∈ [0, 1]`, and `4000 * P.ε * flowConstB P.M h < 1`; see theorem hypotheses):
    for `A_x(s) = U_s * F_s(V_x) * U_sᴴ`, `opNorm (A_x s) ≤ P.ε * flowConstB P.M h` and
    `∑ y, (1 + ringDist P.L x y)^3 * siteCommNorm P.D y (A_x s) ≤ 3 * P.ε * flowConstB P.M h`.
 -/
 
 /-! ### Part 1: Dyson / Peano–Baker series for `U'_s = i U_s K(s)`, `U_0 = 1` -/
 
-/-- Clamp a real parameter to `[0, 1]` so `K (clamp01 s)` is continuous and bounded on all of `ℝ`. -/
+/-- Clamp a real parameter to `[0, 1]` so that for any `K` continuous on `[0, 1]`,
+`K (clamp01 s)` is continuous and bounded on all of `ℝ`. -/
 def clamp01 (s : ℝ) : ℝ := max 0 (min 1 s)
-
-theorem clamp01_mem_Icc (s : ℝ) : clamp01 s ∈ Set.Icc (0 : ℝ) 1 := by
-  unfold clamp01
-  exact ⟨le_max_left _ _, max_le zero_le_one (min_le_left _ _)⟩
 
 theorem clamp01_eq_self {s : ℝ} (hs : s ∈ Set.Icc (0 : ℝ) 1) : clamp01 s = s := by
   unfold clamp01
   rw [min_eq_right hs.2, max_eq_right hs.1]
-
-theorem continuous_clamp01 : Continuous clamp01 :=
-  continuous_const.max (continuous_const.min continuous_id)
 
 /-- `n`-th iterated Dyson integral `T_0(s) = 1`, `T_{n+1}(s) = ∫_0^s I • (T_n(u) * K(u)) du`. -/
 noncomputable def dysonTerm {ι : Type*} [Fintype ι] [DecidableEq ι]
@@ -1053,9 +1048,9 @@ private theorem transportY_props (P : ProductFrameRing) {h : ℝ} (hh : 0 < h)
   exact ⟨hY0, hYs, hY_unit, hY_deriv⟩
 
 /-- **Equation (9) (Transported filtered edge bounds):**
-if `4000 * P.ε * flowConstB P.M h < 1` (which also implies `P.ε ≤ 1`), then for every
+for `0 < h` and `4000 * P.ε * flowConstB P.M h < 1` (which also implies `P.ε ≤ 1`), for every
 `s ∈ [0, 1]` and every `x : Fin P.L`, letting
-`A_x = flowUnitary P h s * filterOp h (P.H_isHermitian s) (embedEdge V_x) * (flowUnitary P h s)ᴴ`,
+`A_x = flowUnitary P h s * filterOp h (P.H_isHermitian s) V_x * (flowUnitary P h s)ᴴ`,
 we have `opNorm A_x ≤ P.ε * flowConstB P.M h` and
 `∑ y, (1 + ringDist P.L x y)^3 * siteCommNorm P.D y A_x ≤ 3 * P.ε * flowConstB P.M h`. -/
 theorem transport_eq9_bounds (P : ProductFrameRing) {h : ℝ} (hh : 0 < h)

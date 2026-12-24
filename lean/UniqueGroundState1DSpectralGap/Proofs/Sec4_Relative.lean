@@ -11,25 +11,32 @@ namespace UniqueGroundState1DSpectralGap
 open scoped BigOperators Matrix ComplexOrder Matrix.Norms.L2Operator
 open Filter Topology MeasureTheory
 
-/-! ## Section 4 (Part 6): Ground-projection constancy, vacuum telescoping & unconditional Theorem 4.1
+/-! ## Section 4 (Part 6): Ground-projection constancy, vacuum telescoping & Theorem 4.1
 
-Completes the completely unconditional proof of **Theorem 4.1**
+Completes the proof of **Theorem 4.1**
 (`thm_4_1_effective_perturbation_stability_proof`):
 1. Reduced resolvent `reducedResolvent hH` on `ran (1 - P_t)` and direct first-order
    perturbation proof of `HasDerivAt (fun t => groundProj (P.H_isHermitian t)) (-(R_t V P_t + P_t V R_t)) t`
-   whenever `h < P.gap t`.
-2. Exact cancellation with Eq. (8) + Fourier commutation `[F_t(V), P_t] = 0` proving
-   `HasDerivAt (fun t => U_t P_t U_tᴴ) 0 t`, hence `U_t P_t U_tᴴ = P.vacProj` on `[0, s]`.
+   whenever `0 < h` and `h < P.gap t`.
+2. `flowUnitary_conj_groundProj_eq_vacProj`: under `P.SatisfiesBounds`, `0 < h`, `s ∈ [0, 1]`,
+   and the interval gap hypothesis `hstay : ∀ t ∈ [0, s], h < P.gap t`, combines Eq. (8) with
+   Fourier commutation `[F_t(V), P_t] = 0` to prove `HasDerivAt (fun t => U_t P_t U_tᴴ) 0 t` and
+   hence `U_t P_t U_tᴴ = P.vacProj` on `[0, s]` (the continuation argument subsequently supplies
+   the gap control `hstay`).
 3. Single-site and subset vacuum partial expectations `vacOutSite` / `vacOutList` / `vacExpectBall`,
    contraction in `opNorm`, vacuum annihilation, local defect projection bound `Q_X ≤ ∑_{y ∈ X} q_y`,
    and the relative bound `± ∑_x A_x^0 ≤ ε B (2 + 6 ∑' r, (2(r+1)+1)/(r+1)^3) N`.
 4. Mean-value integration + `gap_ge_of_unitary_lower_bound` constructing
-   `SpectralFlowODEHypothesis P h` unconditionally and closing Theorem 4.1.
+   `SpectralFlowODEHypothesis P h` given `P.SatisfiesBounds` and `0 < h`
+   and closing Theorem 4.1.
 -/
 
 /-! ### Part 1: Ground-state projection `P_t`, reduced resolvent `R_t`, and `U_t P_t U_tᴴ = P` -/
 
-/-- Reduced resolvent `R = ∑_{k ≠ card - 1} (λ_k - e₀)⁻¹ |v_k⟩⟨v_k|` on `ran (1 - P₀)`. -/
+/-- Raw spectral-diagonal formula `R = ∑_{k ≠ card - 1} (λ_k - e₀)⁻¹ |v_k⟩⟨v_k|` (zero on the
+last sorted index, totalizing `0⁻¹ = 0` when degenerate); `reducedResolvent_props` additionally
+assumes `0 < h` and strict positive spacing `h < λ_{n-2} - λ_{n-1}` to establish the reduced-inverse
+identity `R * (H - e₀ • 1) = 1 - P₀` on `ran (1 - P₀)`. -/
 noncomputable def reducedResolvent {ι : Type*} [Fintype ι] [DecidableEq ι]
     {H : Matrix ι ι ℂ} (hH : H.IsHermitian) (hcard : 2 ≤ Fintype.card ι) : Matrix ι ι ℂ :=
   let U : Matrix ι ι ℂ := (hH.eigenvectorUnitary : Matrix ι ι ℂ)
@@ -267,7 +274,7 @@ theorem reducedResolvent_props {ι : Type*} [Fintype ι] [DecidableEq ι]
   exact ⟨hR_herm, hRP0, hP0R, hRHe, hR_norm⟩
 
 /-- **First-order perturbation derivative of the simple ground projection `P_t`:**
-at any `t₀` where `h < P.gap t₀`, `t ↦ groundProj (P.H_isHermitian t)` has derivative
+given `0 < h` and `t₀` where `h < P.gap t₀`, `t ↦ groundProj (P.H_isHermitian t)` has derivative
 `-(R₀ * P.V * P₀ + P₀ * P.V * R₀)`. -/
 theorem hasDerivAt_groundProj (P : ProductFrameRing) {h : ℝ} (hh : 0 < h)
     {t₀ : ℝ} (hgap : h < P.gap t₀) :
@@ -286,7 +293,7 @@ theorem hasDerivAt_groundProj (P : ProductFrameRing) {h : ℝ} (hh : 0 < h)
   let e0 := P.groundEnergy t₀
   rcases reducedResolvent_props (P.H_isHermitian t₀) P.hCard hh hgap with
     ⟨hR0_herm, hR0P0, hP0R0, hR0H, hR0_norm⟩
-  -- Key algebraic identity for EVERY `t : ℝ`:
+  -- Key algebraic identity for every `t : ℝ`:
   -- `(1 - P0) * P_t = (e_t - e0) • (R0 * (1 - P0) * P_t) - (t - t₀) • (R0 * P.V * P_t)`.
   have hoff_eq : ∀ t : ℝ,
       (1 - P0) * P_fn t =
@@ -360,10 +367,8 @@ theorem hasDerivAt_groundProj (P : ProductFrameRing) {h : ℝ} (hh : 0 < h)
       linarith
     have hring : 2 * ((M_V / h) * |t - t₀|) = (2 * M_V / h) * |t - t₀| := by ring
     linarith
-  -- Decompose `P_t - P0 = (1 - P0) P_t + P_t (1 - P0) - (1 - P0) P_t (1 - P0) + P0 (P_t - 1) P0`!
-  -- Wait: EVEN SIMPLER!
-  -- `P_t - P0 = (1 - P0) * P_t + ((1 - P0) * P_t)ᴴ - (1 - P0) * P_t * (1 - P0) - P0 * (1 - P_t) * P0`!
-  -- AND `P0 * (1 - P_t) * P0` has norm `= ‖(1 - P0) * v_t‖^2 ≤ opNorm ((1 - P0) * P_t)^2`!!
+  -- `P_t - P0 = (1 - P0) * P_t + ((1 - P0) * P_t)ᴴ - (1 - P0) * P_t * (1 - P0) - P0 * (1 - P_t) * P0`
+  -- and `P0 * (1 - P_t) * P0` has norm `= ‖(1 - P0) * v_t‖^2 ≤ opNorm ((1 - P0) * P_t)^2`
   have hP0_diag_bound : ∀ t : ℝ,
       opNorm (P0 * (1 - P_fn t) * P0) ≤ opNorm ((1 - P0) * P_fn t) ^ 2 := by
     intro t
@@ -374,7 +379,7 @@ theorem hasDerivAt_groundProj (P : ProductFrameRing) {h : ℝ} (hh : 0 < h)
     have hv0_1 : vecNormSq v0 = 1 := vecNormSq_sortedEigenvector _ _
     have hvt_1 : vecNormSq vt = 1 := vecNormSq_sortedEigenvector _ _
     let c : ℂ := star v0 ⬝ᵥ vt
-    -- `P0 * (1 - P_t) * P0 = (1 - |c|^2) • P0`, and `vecNormSq ((1 - P0) *ᵥ vt) = 1 - |c|^2`!
+    -- `P0 * (1 - P_t) * P0 = (1 - |c|^2) • P0`, and `vecNormSq ((1 - P0) *ᵥ vt) = 1 - |c|^2`
     have hdiag_eq : P0 * (1 - P_fn t) * P0 = ((1 - ‖c‖ ^ 2 : ℝ) : ℂ) • P0 := by
       have hP0_Pt_P0 : P0 * P_fn t * P0 = ((‖c‖ ^ 2 : ℝ) : ℂ) • P0 := by
         ext σ τ
@@ -440,7 +445,7 @@ theorem hasDerivAt_groundProj (P : ProductFrameRing) {h : ℝ} (hh : 0 < h)
         ≤ (1 - ‖c‖ ^ 2) * 1 := mul_le_mul_of_nonneg_left (opNorm_groundProj_le_one _ _) h1c_nn
       _ = 1 - ‖c‖ ^ 2 := mul_one _
       _ ≤ opNorm ((1 - P0) * P_fn t) ^ 2 := by rwa [← hnorm_1c] at hvec_le
-  -- Also `opNorm ((1 - P0) * P_fn t * (1 - P0)) ≤ opNorm ((1 - P0) * P_fn t)^2` (since `P_t = P_t * P_tᴴ`!).
+  -- Also `opNorm ((1 - P0) * P_fn t * (1 - P0)) ≤ opNorm ((1 - P0) * P_fn t)^2` (since `P_t = P_t * P_tᴴ`).
   have h1P_diag_bound : ∀ t : ℝ,
       opNorm ((1 - P0) * P_fn t * (1 - P0)) ≤ opNorm ((1 - P0) * P_fn t) ^ 2 := by
     intro t
@@ -470,7 +475,7 @@ theorem hasDerivAt_groundProj (P : ProductFrameRing) {h : ℝ} (hh : 0 < h)
     have hP02 : P0 * P0 = P0 := groundProj_mul_self _ _
     simp only [Matrix.sub_mul, Matrix.mul_sub, Matrix.one_mul, Matrix.mul_one, hP02]
     abel
-  -- Therefore `opNorm (P_fn t - P0) = O(|t - t₀|)` and `P_fn t - P0 + (t - t₀) • (R0 V P0 + P0 V R0) = O((t - t₀)^2)`!
+  -- Therefore `opNorm (P_fn t - P0) = O(|t - t₀|)` and `P_fn t - P0 + (t - t₀) • (R0 V P0 + P0 V R0) = O((t - t₀)^2)`
   have hP_lip : ∀ t : ℝ, |t - t₀| * M_V ≤ h / 2 →
       opNorm (P_fn t - P0) ≤ (8 * M_V / h) * |t - t₀| := by
     intro t ht
@@ -495,7 +500,7 @@ theorem hasDerivAt_groundProj (P : ProductFrameRing) {h : ℝ} (hh : 0 < h)
     have h5 := hP0_diag_bound t
     have hring : 4 * ((2 * M_V / h) * |t - t₀|) = (8 * M_V / h) * |t - t₀| := by ring
     linarith
-  -- Now prove `HasDerivAt P_fn (-(R0 * P.V * P0 + P0 * P.V * R0)) t₀` directly via `hasDerivAt_iff_tendsto`!
+  -- Now prove `HasDerivAt P_fn (-(R0 * P.V * P0 + P0 * P.V * R0)) t₀` directly via `hasDerivAt_iff_tendsto`
   rw [hasDerivAt_iff_tendsto]
   rw [Metric.tendsto_nhds]
   intro ε hε
@@ -606,8 +611,8 @@ theorem hasDerivAt_groundProj (P : ProductFrameRing) {h : ℝ} (hh : 0 < h)
       _ = ε := mul_div_cancel₀ _ (by linarith)
 
 /-- **Ground projection constancy:**
-if `∀ t ∈ [0, s], h < P.gap t` (with `s ∈ [0, 1]`), then for every `t ∈ [0, s]`:
-`flowUnitary P h t * groundProj (P.H_isHermitian t) _ * (flowUnitary P h t)ᴴ = P.vacProj`. -/
+given `P.SatisfiesBounds`, `0 < h`, `s ∈ [0, 1]`, and `∀ t ∈ [0, s], h < P.gap t`, for every
+`t ∈ [0, s]`: `flowUnitary P h t * groundProj (P.H_isHermitian t) _ * (flowUnitary P h t)ᴴ = P.vacProj`. -/
 theorem flowUnitary_conj_groundProj_eq_vacProj (P : ProductFrameRing) (hB : P.SatisfiesBounds)
     {h : ℝ} (hh : 0 < h) {s : ℝ} (hs : s ∈ Set.Icc (0 : ℝ) 1)
     (hstay : ∀ t ∈ Set.Icc (0 : ℝ) s, h < P.gap t) :
@@ -705,14 +710,14 @@ theorem flowUnitary_conj_groundProj_eq_vacProj (P : ProductFrameRing) (hB : P.Sa
         abel
       rw [hfac, hcancel, Matrix.mul_zero, Matrix.zero_mul]
     exact hdQ.congr_deriv hQ0
-  -- Step 2: `Q 0 = P.vacProj` (since `P.G *ᵥ P.omega = 0` and `P.gap 0 > h > 0`, the ground eigenspace is `ℂ • Ω`!).
+  -- Step 2: `Q 0 = P.vacProj` (since `P.G *ᵥ P.omega = 0` and `P.gap 0 > h > 0`, the ground eigenspace is `ℂ • Ω`).
   have hQ0 : Q 0 = P.vacProj := by
     dsimp only [Q]
     rw [hU0, Matrix.conjTranspose_one, Matrix.one_mul, Matrix.mul_one]
     let k0 : Fin (Fintype.card ((x : Fin P.L) → Fin (P.D x))) := ⟨_, card_sites_sub_one_lt P.hCard⟩
     let v0 := sortedEigenvector (P.H_isHermitian 0) k0
     have hv0_1 : vecNormSq v0 = 1 := vecNormSq_sortedEigenvector _ _
-    -- Since `G *ᵥ v0 = 0` and `G ≥ g (1 - |Ω⟩⟨Ω|)` with `g > 0`, `‖v0 - ⟨Ω, v0⟩ Ω‖^2 = 0`, so `v0 = c • Ω` with `|c| = 1`!
+    -- Since `G *ᵥ v0 = 0` and `G ≥ g (1 - |Ω⟩⟨Ω|)` with `g > 0`, `‖v0 - ⟨Ω, v0⟩ Ω‖^2 = 0`, so `v0 = c • Ω` with `|c| = 1`
     have hGv0 : (star v0 ⬝ᵥ (P.G *ᵥ v0)).re = 0 := by
       have hH0 : P.H 0 = P.G := by simp [ProductFrameRing.H]
       have hmv := mulVec_sortedEigenvector (P.H_isHermitian 0) k0
@@ -766,7 +771,7 @@ theorem flowUnitary_conj_groundProj_eq_vacProj (P : ProductFrameRing) (hB : P.Sa
         = (c * star c) * (P.omega σ * star (P.omega τ)) := by ring
       _ = P.omega σ * star (P.omega τ) := by
           rw [Complex.star_def, Complex.mul_conj', ← Complex.ofReal_pow, hnorm_c]; simp
-  -- Step 3: MVT on `[0, t]` shows `Q t = Q 0 = P.vacProj`!
+  -- Step 3: MVT on `[0, t]` shows `Q t = Q 0 = P.vacProj`
   intro t ht
   rw [← hQ0]
   have hQ_cont : ContinuousOn Q (Set.Icc 0 t) :=
@@ -1502,7 +1507,7 @@ theorem abs_rayleigh_le_opNorm_mul_subset_defect (P : ProductFrameRing) (X : Fin
     rw [heq1, ← heq2]
     exact abs_re_star_dotProduct_mulVec_le T (QX *ᵥ w)
   -- Step 3: Prove `(star w ⬝ᵥ ((1 - subsetVacProj P X) *ᵥ w)).re ≤ ∑ y ∈ X, (star w ⬝ᵥ (siteDefectOp P y *ᵥ w)).re`
-  -- by induction on `X`!
+  -- by induction on `X`
   have hQX_le_sum : ∀ (S : Finset (Fin P.L)) (v : ((x : Fin P.L) → Fin (P.D x)) → ℂ),
       (star v ⬝ᵥ ((1 - subsetVacProj P S) *ᵥ v)).re ≤
         ∑ y ∈ S, (star v ⬝ᵥ (siteDefectOp P y *ᵥ v)).re := by
@@ -2071,7 +2076,7 @@ private theorem flowEdgeOp0_sum_rayleigh_ge (P : ProductFrameRing) (hB : P.Satis
   have hlow := (abs_le.mp hsum_abs).1
   linarith
 
-/-- Construct `SpectralFlowODEHypothesis P h` unconditionally from first principles! -/
+/-- Construct `SpectralFlowODEHypothesis P h` given `P.SatisfiesBounds` and `0 < h`. -/
 theorem spectralFlowODEHypothesis_unconditional (P : ProductFrameRing) (hB : P.SatisfiesBounds)
     (h : ℝ) (hh : 0 < h) :
     SpectralFlowODEHypothesis P h where
@@ -2224,7 +2229,7 @@ theorem spectralFlowODEHypothesis_unconditional (P : ProductFrameRing) (hB : P.S
         (hasDerivAt_const t P.g).sub ((hasDerivAt_id t).mul_const ((P.g / P.k) * R_rate))
       simpa using h1
 
-/-- **Unconditional Theorem 4.1 (Effective dimension-independent perturbation bound in the product frame).** -/
+/-- **Theorem 4.1 (Effective dimension-independent perturbation bound in the product frame).** -/
 theorem thm_4_1_effective_perturbation_stability_proof (P : ProductFrameRing)
     (hB : P.SatisfiesBounds) (h : ℝ) (hh : 0 < h) (hhg : h < P.g)
     (hsmall : P.ε * flowConstC P.M h < min 1 (P.k * (1 - h / P.g))) :

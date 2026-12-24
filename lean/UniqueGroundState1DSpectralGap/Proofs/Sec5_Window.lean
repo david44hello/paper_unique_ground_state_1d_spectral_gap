@@ -11,19 +11,9 @@ namespace UniqueGroundState1DSpectralGap
 open scoped BigOperators Matrix ComplexOrder
 open Filter Topology
 
-/-! ## Section 5: Finite lower certificate soundness (Prop. 5.1) and completeness (Thm. 5.2)
-
-Proves:
-1. Hermiticity and vacuum-annihilation of `computedEdgeMatrix`, `shiftedEdge`,
-   `vacPerturb`, and `vacuumFreeEdge`, plus `‖V_*‖ ≤ ε` via Cauchy–Schwarz.
-2. Exact ring telescoping `blockRingSum hL (shiftedEdge hD a) = blockRingSum hL a`.
-3. Exact ring window summation identity `∑ W_m(j)_i = (m - 1) G + ∑ (l(j)_i + r(j)_i)`,
-   compression bound `∑ (l(j)_i + r(j)_i) ≤ 2 M N`, defect sum `∑ N_{m,i} = m N`,
-   and non-vacuum projection count `∑ R_{m,i} ≥ m R`, proving
-   `(cert.toProductFrameRing L hL ...).SatisfiesBounds` from first principles.
-4. Full proof of Proposition 5.1 (`prop_5_1_certificate_soundness_proof`) and
-   Theorem 5.2 (`thm_5_2_certificate_completeness_proof`), constructing an actual
-   `WindowCertificate spec h` from `LiZouDisentanglingInput.truncated_periodic_circuits`.
+/-! Section 5 proves finite lower certificate transfer to periodic rings and completeness under the stated hypotheses.
+Main results: `prop_5_1_certificate_to_periodic_spacing_proof` and
+`thm_5_2_certificate_completeness_of_truncated`.
 -/
 
 /-! ### Part 0: Small Hermitian / PosSemidef helpers -/
@@ -278,7 +268,7 @@ theorem vacuumFreeEdge_row_zero {D : ℕ} (hD : 0 < D) {a : LocalObs D 2}
   rw [← hEntry, vacuumFreeEdge_col_zero hD h00 τ, star_zero]
 
 /-- Operator-norm bound `‖V_*‖ ≤ ε` as `PosSemidef` matrices `ε I ± V_* ≥ 0`,
-proved directly from `∑ ‖z_σ‖^2 < ε^2` and `z_{00} = 0` via Cauchy–Schwarz. -/
+proved directly from `0 < ε`, `∑ ‖z_σ‖^2 < ε^2`, and `z_{00} = 0` via Cauchy–Schwarz. -/
 theorem vacPerturb_posSemidef_bounds {D : ℕ} (hD : 0 < D) {a : LocalObs D 2}
     (h00 : a (fun _ => ⟨0, hD⟩) (fun _ => ⟨0, hD⟩) = 0) {ε : ℝ} (hε : 0 < ε)
     (hz : ∑ σ : Fin 2 → Fin D, ‖residualVacVec hD a σ‖ ^ 2 < ε ^ 2) :
@@ -541,10 +531,10 @@ theorem embedOnRing_leftBlockOp {D L : ℕ} (hL : 3 ≤ L) (x : Fin L) (A : Loca
   ext σ τ
   dsimp only [embedOnRing, leftBlockOp]
   split_ifs with h2 hσ1 h1 h1 h1
-  · have ha : (fun _ : Fin 1 => σ (ringSite L hL0 x (0 : Fin 2).val)) =
+  · have ha : (fun _ : Fin 1 => σ (ringSite L hL0 x 0)) =
         (fun j : Fin 1 => σ (ringSite L hL0 x j.val)) := by
       funext j; fin_cases j; rfl
-    have hb : (fun _ : Fin 1 => τ (ringSite L hL0 x (0 : Fin 2).val)) =
+    have hb : (fun _ : Fin 1 => τ (ringSite L hL0 x 0)) =
         (fun j : Fin 1 => τ (ringSite L hL0 x j.val)) := by
       funext j; fin_cases j; rfl
     rw [ha, hb]
@@ -571,10 +561,10 @@ theorem embedOnRing_rightBlockOp {D L : ℕ} (hL : 3 ≤ L) (x : Fin L) (A : Loc
   ext σ τ
   dsimp only [embedOnRing, rightBlockOp]
   split_ifs with h2 hσ0 h1 h1 h1
-  · have ha : (fun _ : Fin 1 => σ (ringSite L hL0 x (1 : Fin 2).val)) =
+  · have ha : (fun _ : Fin 1 => σ (ringSite L hL0 x 1)) =
         (fun j : Fin 1 => σ (ringSite L hL0 (ringSite L hL0 x 1) j.val)) := by
       funext j; fin_cases j; simp [ringSite_zero]
-    have hb : (fun _ : Fin 1 => τ (ringSite L hL0 x (1 : Fin 2).val)) =
+    have hb : (fun _ : Fin 1 => τ (ringSite L hL0 x 1)) =
         (fun j : Fin 1 => τ (ringSite L hL0 (ringSite L hL0 x 1) j.val)) := by
       funext j; fin_cases j; simp [ringSite_zero]
     rw [ha, hb]
@@ -892,8 +882,8 @@ private theorem leftVacuumCompress_le_M_siteDefect {D : ℕ} (hD : 0 < D) {j : L
         rw [hLHS, hRHS]
       · simp only [dotProduct, Matrix.mulVec, Pi.star_apply, leftVacuumCompress]
         have hLHS : ∑ σ : Fin 1 → Fin D, star (φ σ) *
-            ∑ τ : Fin 1 → Fin D, j (fun i => if i = 0 then z0 else σ 0)
-              (fun i => if i = 0 then z0 else τ 0) * φ τ =
+            ∑ τ : Fin 1 → Fin D, j (fun i => if i = ⟨0, Nat.zero_lt_two⟩ then z0 else σ ⟨0, Nat.zero_lt_one⟩)
+              (fun i => if i = ⟨0, Nat.zero_lt_two⟩ then z0 else τ ⟨0, Nat.zero_lt_one⟩) * φ τ =
             ∑ α : Fin D, ∑ β : Fin D,
               if α ≠ z0 ∧ β ≠ z0 then
                 star (φ (fun _ => α)) *
@@ -909,6 +899,8 @@ private theorem leftVacuumCompress_le_M_siteDefect {D : ℕ} (hD : 0 < D) {j : L
           rw [Finset.mul_sum, ← e1.symm.sum_comp]
           refine Finset.sum_congr rfl (fun β _ => ?_)
           simp only [e1, Equiv.coe_fn_symm_mk]
+          have hfin0 : (⟨0, Nat.zero_lt_two⟩ : Fin 2) = 0 := rfl
+          simp only [hfin0]
           by_cases hα : α = z0
           · subst hα
             simp only [ne_eq, not_true_eq_false, false_and, ↓reduceIte]
@@ -1007,8 +999,8 @@ private theorem rightVacuumCompress_le_M_siteDefect {D : ℕ} (hD : 0 < D) {j : 
         rw [hLHS, hRHS]
       · simp only [dotProduct, Matrix.mulVec, Pi.star_apply, rightVacuumCompress]
         have hLHS : ∑ σ : Fin 1 → Fin D, star (φ σ) *
-            ∑ τ : Fin 1 → Fin D, j (fun i => if i = 0 then σ 0 else z0)
-              (fun i => if i = 0 then τ 0 else z0) * φ τ =
+            ∑ τ : Fin 1 → Fin D, j (fun i => if i = ⟨0, Nat.zero_lt_two⟩ then σ ⟨0, Nat.zero_lt_one⟩ else z0)
+              (fun i => if i = ⟨0, Nat.zero_lt_two⟩ then τ ⟨0, Nat.zero_lt_one⟩ else z0) * φ τ =
             ∑ α : Fin D, ∑ β : Fin D,
               if α ≠ z0 ∧ β ≠ z0 then
                 star (φ (fun _ => α)) *
@@ -1024,6 +1016,8 @@ private theorem rightVacuumCompress_le_M_siteDefect {D : ℕ} (hD : 0 < D) {j : 
           rw [Finset.mul_sum, ← e1.symm.sum_comp]
           refine Finset.sum_congr rfl (fun β _ => ?_)
           simp only [e1, Equiv.coe_fn_symm_mk]
+          have hfin0 : (⟨0, Nat.zero_lt_two⟩ : Fin 2) = 0 := rfl
+          simp only [hfin0]
           by_cases hα : α = z0
           · subst hα
             simp only [ne_eq, not_true_eq_false, false_and, ↓reduceIte]
@@ -1127,7 +1121,7 @@ private theorem windowDiff_posSemidef {D m : ℕ} (hD : 0 < D) (hm : 2 ≤ m) {j
           (leftVacuumCompress hD j) σ (fun _ => ⟨0, hD⟩) = 0 := by
         dsimp only [embedSubinterval, leftVacuumCompress]
         split_ifs
-        · have : (fun i : Fin 2 => if i = 0 then (⟨0, hD⟩ : Fin D) else ⟨0, hD⟩) = (fun _ => ⟨0, hD⟩) := by
+        · have : (fun i : Fin 2 => if i = ⟨0, Nat.zero_lt_two⟩ then (⟨0, hD⟩ : Fin D) else ⟨0, hD⟩) = (fun _ => ⟨0, hD⟩) := by
             funext i; split_ifs <;> rfl
           rw [this]; exact hj_col _
         · rfl
@@ -1135,7 +1129,7 @@ private theorem windowDiff_posSemidef {D m : ℕ} (hD : 0 < D) (hm : 2 ≤ m) {j
           (rightVacuumCompress hD j) σ (fun _ => ⟨0, hD⟩) = 0 := by
         dsimp only [embedSubinterval, rightVacuumCompress]
         split_ifs
-        · have : (fun i : Fin 2 => if i = 0 then (⟨0, hD⟩ : Fin D) else ⟨0, hD⟩) = (fun _ => ⟨0, hD⟩) := by
+        · have : (fun i : Fin 2 => if i = ⟨0, Nat.zero_lt_two⟩ then (⟨0, hD⟩ : Fin D) else ⟨0, hD⟩) = (fun _ => ⟨0, hD⟩) := by
             funext i; split_ifs <;> rfl
           rw [this]; exact hj_col _
         · rfl
@@ -1464,7 +1458,8 @@ private theorem ringNonVacOp_posSemidef {D L : ℕ} (hD : 0 < D) :
   exact diag_real_nonneg_posSemidef d hd
 
 /-- Core window-to-ring operator inequality on concrete `LocalObs D L`:
-from `‖j‖ ≤ M` (`M I - j ≥ 0`), `j |00⟩ = 0`, and `W_m(j) > g R_m + (k + 2M/m) N_m` on `ran R_m`,
+from the one-sided upper bound `((M : ℂ) • 1 - j).PosSemidef` (the full two-sided norm bound is
+available in the certificate application), `j |00⟩ = 0`, and `W_m(j) > g R_m + (k + 2M/m) N_m` on `ran R_m`,
 deduce both `G ≥ k N` and `G ≥ g R` on any ring of `L > m + 1` blocks. -/
 theorem blockRing_window_bounds {D m L : ℕ} (hD : 0 < D) (hm : 2 ≤ m) (hL : m + 1 < L)
     {j : LocalObs D 2} (hj_herm : j.IsHermitian)
@@ -1555,13 +1550,10 @@ theorem blockRing_window_bounds {D m L : ℕ} (hD : 0 < D) (hm : 2 ≤ m) (hL : 
 
 /-! ### Part 3: Proposition 5.1 & Theorem 5.2 -/
 
-/-- **Proposition 5.1 (Soundness of the finite lower certificate).** -/
-theorem prop_5_1_certificate_soundness_proof (spec : SpinChainSpec)
-    (hProp21 :
-      ∀ (b : ℕ), 1 ≤ b → ∀ (δ : ℝ), 0 < δ →
-        (∃ N₀ : ℕ, ∀ (n : ℕ) (hn : 1 ≤ b * n), N₀ ≤ n → δ ≤ ringUntwistedGap spec (b * n) hn) →
-        ∃ ω : InfiniteLineState spec.d,
-          IsGroundState spec ω ∧ HasUniqueGroundState spec ∧ δ ≤ bulkGap spec ω)
+/-- Proposition 5.1 transfers a finite certificate to a lower bound on periodic ring gaps.
+Theorem 4.1 and the equality of the first spacings are hypotheses here, both are proved in other files.
+It gives a positive bound above the certificate threshold for all block counts at least two more than the window size. -/
+theorem prop_5_1_certificate_to_periodic_spacing_proof (spec : SpinChainSpec)
     (hThm41 :
       ∀ (P : ProductFrameRing), P.SatisfiesBounds → ∀ (h : ℝ), 0 < h → h < P.g →
         P.ε * flowConstC P.M h < min 1 (P.k * (1 - h / P.g)) →
@@ -1577,8 +1569,9 @@ theorem prop_5_1_certificate_soundness_proof (spec : SpinChainSpec)
               (Nat.mul_pos (Nat.lt_of_lt_of_le Nat.zero_lt_one circ.hb_pos)
                 (Nat.lt_of_lt_of_le (Nat.succ_pos 2) hL)))
     (h : ℚ) (hcert : HasFiniteCertificate spec h) :
-    ∃ ω : InfiniteLineState spec.d,
-      IsGroundState spec ω ∧ HasUniqueGroundState spec ∧ (h : ℝ) < bulkGap spec ω := by
+    ∃ b : ℕ, 1 ≤ b ∧ ∃ δ : ℝ, 0 < δ ∧ (h : ℝ) < δ ∧
+      ∃ N₀ : ℕ, ∀ (n : ℕ) (hn : 1 ≤ b * n), N₀ ≤ n →
+        δ ≤ ringUntwistedGap spec (b * n) hn := by
   rcases hcert with ⟨cert⟩
   let D₀ := (spec.d * spec.d) ^ cert.circ.b
   let hD₀ : 0 < D₀ := block_dim_pos (b := cert.circ.b) spec.hd
@@ -1734,15 +1727,45 @@ theorem prop_5_1_certificate_soundness_proof (spec : SpinChainSpec)
       rfl
     rw [← htransfer, ← hgap_eq]
     exact hδ_le_Pgap
-  rcases hProp21 cert.circ.b cert.circ.hb_pos δ hδ_pos ⟨cert.m + 2, hper⟩ with ⟨ω, hω, huniq, hgap⟩
-  exact ⟨ω, hω, huniq, lt_of_lt_of_le hδ_gt_h hgap⟩
+  exact ⟨cert.circ.b, cert.circ.hb_pos, δ, hδ_pos, hδ_gt_h, cert.m + 2, hper⟩
 
-/-- **Theorem 5.2 (Completeness of the finite lower certificate):**
-Constructs an ACTUAL `WindowCertificate spec h` directly from `LiZouDisentanglingInput.truncated_periodic_circuits`
-by deriving the Eq. (12) convex-combination buffer, choosing `(s, M, ε, k, g, t)`, and proving
-all strict matrix inequalities (10)–(11). -/
-theorem thm_5_2_certificate_completeness_proof (spec : SpinChainSpec)
-    (bg : ChainBackgroundInputs spec)
+/-- **Theorem 5.2 (completeness), from the convergence of the gaps and
+a family of rounded circuits:**
+Given a unique ground state `ω` (`IsGroundState`, `HasUniqueGroundState`), rational `0 < h < bulkGap spec ω`,
+positive-gap convergence (`hThm31_pos`, at the untwisted specialization), and a rounded dyadic circuit family
+(`htrunc`), constructs a `WindowCertificate spec h` by selecting scalar
+slack parameters `(θ, η, k)` and `(s, M, ε, g, t)` and proving all strict matrix inequalities (10)–(11). -/
+theorem thm_5_2_certificate_completeness_of_truncated (spec : SpinChainSpec)
+    (htrunc :
+      ∀ (ω : InfiniteLineState spec.d),
+        IsGroundState spec ω → HasUniqueGroundState spec →
+        ∀ (g₁ : ℝ), 0 < g₁ → g₁ < bulkGap spec ω →
+        (∃ N₀ : ℕ, ∀ (n : ℕ) (hn : 1 ≤ n), N₀ ≤ n → g₁ ≤ ringUntwistedGap spec n hn) →
+        ∃ (κ C₁ c₁ C_b C_M : ℝ) (r₀ : ℕ),
+          0 < κ ∧ 0 < C₁ ∧ 0 < c₁ ∧ 1 ≤ C_b ∧ 1 ≤ C_M ∧ 2 ≤ r₀ ∧
+          ∀ (j : ℕ) (t : ℝ), 0 < t →
+            let s := 2 ^ j * max 2 r₀
+            let m := s ^ 2
+            let L_est := (C_b * (s : ℝ)) * (4 * (m : ℝ) + 10)
+            let δ_s := 2 * C₁ * L_est * Real.exp (-c₁ * (s : ℝ))
+            ∃ (circ : PeriodicCircuit spec),
+              let hD := block_dim_pos (b := circ.b) spec.hd
+              let a := computedEdgeMatrix spec circ
+              let j_op := vacuumFreeEdge hD a
+              let z := residualVacVec hD a
+              ((((C_M * (s : ℝ) + t) : ℝ) : ℂ) • (1 : LocalObs ((spec.d * spec.d) ^ circ.b) 2) - j_op).PosSemidef ∧
+              ((((C_M * (s : ℝ) + t) : ℝ) : ℂ) • (1 : LocalObs ((spec.d * spec.d) ^ circ.b) 2) + j_op).PosSemidef ∧
+              (∑ σ : Fin 2 → Fin ((spec.d * spec.d) ^ circ.b), ‖z σ‖ ^ 2 ≤ (δ_s + t) ^ 2) ∧
+              (∀ (θ : ℝ), 0 < θ → θ < 1 →
+                ∀ (ψ : (Fin m → Fin ((spec.d * spec.d) ^ circ.b)) → ℂ),
+                  ψ (fun _ => ⟨0, hD⟩) = 0 →
+                  (((1 - θ) * g₁ - ((m : ℝ) + 2) * δ_s - t) *
+                    (star ψ ⬝ᵥ (windowNonVacProj hD m *ᵥ ψ)).re +
+                   (θ * κ - t) *
+                    (star ψ ⬝ᵥ (windowDefectOp hD m *ᵥ ψ)).re) ≤
+                  (star ψ ⬝ᵥ (windowOp hD m (le_trans (le_trans (le_max_left 2 r₀)
+                    (Nat.le_mul_of_pos_left (max 2 r₀) (Nat.pow_pos (by norm_num))))
+                    (Nat.le_self_pow (Nat.succ_ne_zero 1) s)) j_op *ᵥ ψ)).re))
     (hThm31_pos :
       ∀ (ω : InfiniteLineState spec.d),
         IsGroundState spec ω → HasUniqueGroundState spec → 0 < bulkGap spec ω →
@@ -1766,9 +1789,9 @@ theorem thm_5_2_certificate_completeness_proof (spec : SpinChainSpec)
     rw [abs_lt] at hclose
     unfold ringUntwistedGap
     linarith
-  rcases bg.liZou.truncated_periodic_circuits ω hω huniq (g₁ : ℝ) hg₁R hg₁gap hper with
+  rcases htrunc ω hω huniq (g₁ : ℝ) hg₁R hg₁gap hper with
     ⟨κ, C₁, c₁, C_b, C_M, r₀, hκ, hC₁, hc₁, hCb, hCM, hr₀, hcirc⟩
-  -- Eq. (12) convex-combination buffer: pick `θ = (g₁ - g) / (2 * g₁) ∈ (0, 1)`.
+  -- Scalar slack selection for the supplied window inequality: pick `θ = (g₁ - g) / (2 * g₁) ∈ (0, 1)`.
   let θ : ℝ := ((g₁ : ℝ) - (g : ℝ)) / (2 * (g₁ : ℝ))
   let η : ℝ := ((g₁ : ℝ) - (g : ℝ)) / 2
   have hη_pos : 0 < η := by dsimp only [η]; linarith
@@ -1967,7 +1990,7 @@ theorem thm_5_2_certificate_completeness_proof (spec : SpinChainSpec)
   have ht_k : t < (k : ℝ) := by
     have : t ≤ (k : ℝ) / 2 := le_trans (min_le_right _ _) (min_le_right _ _)
     linarith
-  -- Invoke Li–Zou truncated periodic circuit at dyadic scale `s = 2 ^ j_idx * r₀` and `t`!
+  -- Invoke Li–Zou truncated periodic circuit at dyadic scale `s = 2 ^ j_idx * r₀` and `t`
   rcases hcirc j_idx t ht_pos with ⟨circ, hj_up, hj_lo, hz_le, hwin_raw⟩
   have hm_ge2 : 2 ≤ s ^ 2 := le_trans hs2 (Nat.le_self_pow (Nat.succ_ne_zero 1) s)
   have hgapM : 0 < (M_of s : ℝ) - (C_M * (s : ℝ) + t) := by

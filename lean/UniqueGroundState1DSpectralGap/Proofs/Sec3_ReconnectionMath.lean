@@ -1,7 +1,7 @@
 -- Copyright (C) Dave Goel 2026--now. Licensed under the Apache License 2.0; see LICENSE.
 module
 
-public import UniqueGroundState1DSpectralGap.Defs.CitedInputs
+public import UniqueGroundState1DSpectralGap.Defs.Windows
 public import UniqueGroundState1DSpectralGap.Proofs.Eq14_Compactness
 public import UniqueGroundState1DSpectralGap.Proofs.Sec3_StripEntropyLimit
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
@@ -13,57 +13,17 @@ namespace UniqueGroundState1DSpectralGap
 open scoped BigOperators Matrix ComplexOrder
 open Filter Topology
 
-/-! ## Section 3 Reconnection & Spectral Transfer Deductions (TeX 541–644)
+/-! # Reconnection and spectral transfer
+`infDist_ringShiftedSpectrum_mul_norm_le` gives a finite-dimensional spectral-distance bound.
+`exists_unit_coeffs_orthogonal` chooses norm-one coefficients for a combination orthogonal to a given vector.
+`reconnection_estimates_of_per_eps_transfers` combines transfer bounds into reconnection estimates. -/
 
-Proves **100% unconditionally in pure Mathlib** (zero external inputs):
-1. **Swap-involution scalar cancellation (`swap_scalar_shift_eq_zero`, TeX 541–548):**
-   If an involution `S` (`S^2 = 1`) conjugates a perturbation `D` to `-D` (`S D S = -D`) and shifts
-   a generator `K₂` by `S K₂ S = K₂ + D + c • 1` on a vector `v ≠ 0`, then `2 * c = 0`, hence `c = 0`!
-2. **Finite-dimensional Hermitian spectral-distance bound (`infDist_ringShiftedSpectrum_le`, TeX 628–636):**
-   For ANY `spec`, ANY ring `n ≥ 1`, ANY twist `g`, ANY `λ : ℝ`, and ANY nonzero vector `v`:
-   `Metric.infDist λ (ringShiftedSpectrum spec n hn g) * ‖v‖ ≤ ‖((H_{n,g} - E_{n,g} • 1) - λ • 1) *ᵥ v‖`!
-3. **Shift bounds & spectral transfers on ANY complex Hilbert space `H` (TeX 587–644):**
-   - `reverse_shift_lower_bound`: from `0 ≤ ⟨v, A v⟩`, `‖v‖ ≥ a > 0`, and `‖(A - b) v‖ ≤ e`, derives `-e / a ≤ b`!
-   - `forward_shift_upper_bound`: from `b * ‖v‖² ≤ ⟨v, B v⟩`, `‖v‖ ≥ a > 0`, and `‖B v‖ ≤ e`, derives `b ≤ e / a`!
-   - `two_vector_orth_lower_gap_transfer`: given ANY two vectors `v₀, v₁ : H`, a unit vector `Ψ_B : H`,
-     a self-adjoint-like lower-gap bound `(b + γ) * ‖w‖ ≤ ‖B w‖` for `w ⊥ Ψ_B`, Gram lower bound
-     `a * ‖α‖ ≤ ‖α 0 • v₀ + α 1 • v₁‖`, and residual bounds `‖B v₀‖ < e`, `‖B v₁ - d • v₁‖ < e`,
-     `‖v₁‖ < c`: constructs a unit coefficient vector `α : Fin 2 → ℂ` with `w = α 0 • v₀ + α 1 • v₁ ⊥ Ψ_B`
-     and proves `(b + γ) * a ≤ ‖B w‖ ∧ ‖B w‖ < c * d + 2 * e` (and sharpest `c * d + e` under joint
-     residual matrix bound `MZZ < e² • 1`, matching TeX 616–626 and Section 7)!
-   - `reconnection_bridge_of_hilbert_transfers`: assembles ALL EIGHT clauses of
-     `ReconnectionBridgeInput.reconnection_estimates` verbatim from the per-tolerance reverse/forward/core
-     approximations (TeX 587–644)! -/
+/-! ### Part 2: Finite-Dimensional Hermitian Spectral-Distance Bound -/
 
-/-! ### Part 1: Swap-Involution Scalar Cancellation (`2c = 0 ⇒ c = 0`, TeX 541–548) -/
-
-/-- **TeX 545 swap-involution scalar cancellation:**
-If `S` is an involution (`S (S x) = x`) on a `ℂ`-vector space with `S (D (S x)) = -D x` and
-`S (K (S x)) = K x + D x + c • x` on `x` and `S x`, then `2 * c = 0`, hence `c = 0` when `x ≠ 0`! -/
-theorem swap_scalar_shift_eq_zero {V : Type*} [AddCommGroup V] [Module ℂ V]
-    (S K D : V →ₗ[ℂ] V) (hS_inv : ∀ x, S (S x) = x)
-    (hSDS : ∀ x, S (D (S x)) = -D x)
-    {c : ℂ} (hconj : ∀ x, S (K (S x)) = K x + D x + c • x)
-    {x : V} (hx : x ≠ 0) : c = 0 := by
-  have h1 := hconj (S x)
-  rw [hS_inv x] at h1
-  have h2 := congrArg S h1
-  rw [hS_inv (K x), map_add, map_add, hconj x, hSDS x, map_smul, hS_inv x] at h2
-  have h3 : (2 * c) • x = 0 := by
-    have h4 : K x + D x + c • x + -D x + c • x = K x + (2 * c) • x := by
-      rw [two_mul, add_smul]; abel
-    rw [h4] at h2
-    exact (add_right_cancel (b := K x) (by rw [zero_add, add_comm]; exact h2)).symm
-  rcases smul_eq_zero.mp h3 with h2c | hx0
-  · exact (mul_eq_zero.mp h2c).resolve_left (by norm_num)
-  · exact absurd hx0 hx
-
-/-! ### Part 2: Finite-Dimensional Hermitian Spectral-Distance Bound (TeX 628–636) -/
-
-/-- **Unconditional finite-dimensional Hermitian spectral-distance bound:**
-For ANY `spec`, ANY ring `n ≥ 1`, ANY twist `g`, ANY `λ : ℝ`, and ANY vector `v`:
+/-- **Finite-dimensional Hermitian spectral-distance bound:**
+For any `spec`, any ring `n ≥ 1`, any twist `g`, any `λ : ℝ`, and any vector `v`:
 `Metric.infDist λ (ringShiftedSpectrum spec n hn g) * Real.sqrt (star v ⬝ᵥ v).re ≤`
-`Real.sqrt (star ((H_{n,g} - E_{n,g} • 1 - λ • 1) *ᵥ v) ⬝ᵥ ((H_{n,g} - E_{n,g} • 1 - λ • 1) *ᵥ v)).re`! -/
+`Real.sqrt (star ((H_{n,g} - E_{n,g} • 1 - λ • 1) *ᵥ v) ⬝ᵥ ((H_{n,g} - E_{n,g} • 1 - λ • 1) *ᵥ v)).re`. -/
 theorem infDist_ringShiftedSpectrum_mul_norm_le (spec : SpinChainSpec) (n : ℕ) (hn : 1 ≤ n)
     (g : OnSiteSymmetry spec) (lam : ℝ) (v : (Fin n → Fin spec.d) → ℂ) :
     let hn0 : 0 < n := Nat.lt_of_lt_of_le Nat.zero_lt_one hn
@@ -179,7 +139,7 @@ theorem infDist_ringShiftedSpectrum_mul_norm_le (spec : SpinChainSpec) (n : ℕ)
       · intro j _ hji; rw [hortho i j, ite_eq_right (Ne.symm hji), mul_zero]
       · intro h; exact absurd (Finset.mem_univ i) h
     rw [hresC, Complex.ofReal_re]
-  -- Bound each term by `(infDist lam (ringShiftedSpectrum ...)) ^ 2`!
+  -- Bound each term by `(infDist lam (ringShiftedSpectrum ...)) ^ 2`
   have hdist_le : ∀ k : ι,
       Metric.infDist lam (ringShiftedSpectrum spec n hn g) ≤ |(hH.eigenvalues k - E) - lam| := by
     intro k
@@ -207,54 +167,12 @@ theorem infDist_ringShiftedSpectrum_mul_norm_le (spec : SpinChainSpec) (n : ℕ)
     exact hsq_le
   exact le_of_sq_le_sq hsq (Real.sqrt_nonneg _)
 
-/-! ### Part 3: Reverse/Forward Shift Bounds & Two-Vector Orthogonal Lower-Gap Transfer (TeX 587–644) -/
+/-! ### Part 3: Reverse/Forward Shift Bounds & Two-Vector Orthogonal Lower-Gap Transfer -/
 
-/-- **TeX 599–603 reverse shift lower bound (`-e / a ≤ b`):**
-If `0 ≤ (inner ℂ v Av).re`, `a ≤ ‖v‖` (`0 < a`), and `‖Av - (b : ℂ) • v‖ ≤ e`, then `-e / a ≤ b`! -/
-theorem reverse_shift_lower_bound {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
-    {v Av : H} {a b e : ℝ} (ha : 0 < a) (hv : a ≤ ‖v‖)
-    (hA_nn : 0 ≤ (@inner ℂ H _ v Av).re)
-    (hres : ‖Av - (b : ℂ) • v‖ ≤ e) :
-    -e / a ≤ b := by
-  have hv_pos : 0 < ‖v‖ := lt_of_lt_of_le ha hv
-  have h1 : (-b) * ‖v‖ ^ 2 ≤ (@inner ℂ H _ v (Av - (b : ℂ) • v)).re := by
-    rw [inner_sub_right, inner_smul_right, inner_self_eq_norm_sq_to_K, Complex.sub_re]
-    simp only [Complex.coe_algebraMap, ← Complex.ofReal_pow, ← Complex.ofReal_mul, Complex.ofReal_re]
-    linarith
-  have h2 : (@inner ℂ H _ v (Av - (b : ℂ) • v)).re ≤ ‖v‖ * ‖Av - (b : ℂ) • v‖ :=
-    le_trans (le_trans (le_abs_self _) (Complex.abs_re_le_norm _)) (norm_inner_le_norm _ _)
-  have h3 : (-b) * ‖v‖ ^ 2 ≤ ‖v‖ * e :=
-    le_trans (le_trans h1 h2) (mul_le_mul_of_nonneg_left hres (norm_nonneg _))
-  have h4 : (-b) * ‖v‖ ≤ e := by nlinarith
-  have h5 : -b ≤ e / ‖v‖ := (le_div_iff₀ hv_pos).mpr h4
-  have h6 : e / ‖v‖ ≤ e / a := by
-    have he_nn : 0 ≤ e := le_trans (norm_nonneg _) hres
-    exact div_le_div_of_nonneg_left he_nn ha hv
-  rw [neg_div]; linarith
-
-/-- **TeX 605–612 forward shift upper bound (`b ≤ e / a`):**
-If `b * ‖v‖² ≤ (inner ℂ v Bv).re`, `a ≤ ‖v‖` (`0 < a`), and `‖Bv‖ ≤ e`, then `b ≤ e / a`! -/
-theorem forward_shift_upper_bound {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
-    {v Bv : H} {a b e : ℝ} (ha : 0 < a) (hv : a ≤ ‖v‖)
-    (hB_ge : b * ‖v‖ ^ 2 ≤ (@inner ℂ H _ v Bv).re)
-    (hres : ‖Bv‖ ≤ e) :
-    b ≤ e / a := by
-  have hv_pos : 0 < ‖v‖ := lt_of_lt_of_le ha hv
-  have h1 : (@inner ℂ H _ v Bv).re ≤ ‖v‖ * ‖Bv‖ :=
-    le_trans (le_trans (le_abs_self _) (Complex.abs_re_le_norm _)) (norm_inner_le_norm _ _)
-  have h2 : b * ‖v‖ ^ 2 ≤ ‖v‖ * e :=
-    le_trans (le_trans hB_ge h1) (mul_le_mul_of_nonneg_left hres (norm_nonneg _))
-  have h3 : b * ‖v‖ ≤ e := by nlinarith
-  have h4 : b ≤ e / ‖v‖ := (le_div_iff₀ hv_pos).mpr h3
-  have h5 : e / ‖v‖ ≤ e / a := by
-    have he_nn : 0 ≤ e := le_trans (norm_nonneg _) hres
-    exact div_le_div_of_nonneg_left he_nn ha hv
-  linarith
-
-/-- **TeX 616–626 two-vector orthogonal linear-combination existence:**
-For ANY two vectors `v₀, v₁` and ANY vector `Ψ` in a complex inner product space `H`, there exists
+/-- **A unit combination of two vectors that is orthogonal to a third one:**
+For any two vectors `v₀, v₁` and any vector `Ψ` in a complex inner product space `H`, there exists
 a unit coefficient vector `α : Fin 2 → ℂ` (`‖α 0‖² + ‖α 1‖² = 1`) such that
-`inner ℂ Ψ (α 0 • v₀ + α 1 • v₁) = 0`! -/
+`inner ℂ Ψ (α 0 • v₀ + α 1 • v₁) = 0`. -/
 theorem exists_unit_coeffs_orthogonal {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
     (Ψ v₀ v₁ : H) :
     ∃ α : Fin 2 → ℂ, ‖α 0‖ ^ 2 + ‖α 1‖ ^ 2 = 1 ∧
@@ -282,62 +200,11 @@ theorem exists_unit_coeffs_orthogonal {H : Type*} [NormedAddCommGroup H] [InnerP
       change (c₁ / (r : ℂ)) * c₀ + (-c₀ / (r : ℂ)) * c₁ = 0
       field_simp [hr_ne]; ring
 
-/-- **TeX 616–626 two-vector orthogonal lower-gap transfer (`(b + γ) * a ≤ c * d + 2 * e`):**
-Given `v₀, v₁, Bv₀, Bv₁, Ψ : H` with Gram lower bound `a * √(‖α 0‖² + ‖α 1‖²) ≤ ‖α 0 • v₀ + α 1 • v₁‖`,
-second-vector upper bound `‖v₁‖ ≤ c`, residuals `‖Bv₀‖ ≤ e` and `‖Bv₁ - d • v₁‖ ≤ e` (`0 ≤ d`),
-and lower-gap bound `(b + γ) * ‖w‖ ≤ ‖Bw‖` for `w ⊥ Ψ`:
-proves `(b + γ) * a ≤ c * d + 2 * e`! -/
-theorem two_vector_orth_lower_gap_transfer {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
-    (Ψ v₀ v₁ Bv₀ Bv₁ : H) {a c d e b γ : ℝ}
-    (hd : 0 ≤ d) (_he : 0 ≤ e)
-    (hGram_lo : ∀ α : Fin 2 → ℂ, a * Real.sqrt (‖α 0‖ ^ 2 + ‖α 1‖ ^ 2) ≤ ‖α 0 • v₀ + α 1 • v₁‖)
-    (hv₁_le : ‖v₁‖ ≤ c)
-    (hres₀ : ‖Bv₀‖ ≤ e)
-    (hres₁ : ‖Bv₁ - (d : ℂ) • v₁‖ ≤ e)
-    (hgap_orth : ∀ α : Fin 2 → ℂ,
-      @inner ℂ H _ Ψ (α 0 • v₀ + α 1 • v₁) = 0 →
-      (b + γ) * ‖α 0 • v₀ + α 1 • v₁‖ ≤ ‖α 0 • Bv₀ + α 1 • Bv₁‖)
-    (hbg_nn : 0 ≤ b + γ) :
-    (b + γ) * a ≤ c * d + 2 * e := by
-  obtain ⟨α, hα_unit, hα_orth⟩ := exists_unit_coeffs_orthogonal Ψ v₀ v₁
-  have hw_lo : a ≤ ‖α 0 • v₀ + α 1 • v₁‖ := by
-    have h := hGram_lo α
-    rwa [hα_unit, Real.sqrt_one, mul_one] at h
-  have hα0_le : ‖α 0‖ ≤ 1 := by
-    have hsq : ‖α 0‖ ^ 2 ≤ 1 ^ 2 := by nlinarith [sq_nonneg ‖α 1‖]
-    exact le_of_sq_le_sq hsq zero_le_one
-  have hα1_le : ‖α 1‖ ≤ 1 := by
-    have hsq : ‖α 1‖ ^ 2 ≤ 1 ^ 2 := by nlinarith [sq_nonneg ‖α 0‖]
-    exact le_of_sq_le_sq hsq zero_le_one
-  have hBw_le : ‖α 0 • Bv₀ + α 1 • Bv₁‖ ≤ c * d + 2 * e := by
-    have hsplit : α 0 • Bv₀ + α 1 • Bv₁ =
-        (α 1 * (d : ℂ)) • v₁ + (α 0 • Bv₀ + α 1 • (Bv₁ - (d : ℂ) • v₁)) := by
-      rw [smul_sub, mul_smul]; abel
-    rw [hsplit]
-    have h1 : ‖(α 1 * (d : ℂ)) • v₁‖ ≤ c * d := by
-      rw [norm_smul, norm_mul, Complex.norm_real, Real.norm_of_nonneg hd]
-      have hαd : ‖α 1‖ * d ≤ 1 * d := mul_le_mul_of_nonneg_right hα1_le hd
-      have h2 : (‖α 1‖ * d) * ‖v₁‖ ≤ (1 * d) * c :=
-        mul_le_mul hαd hv₁_le (norm_nonneg _) (by positivity)
-      linarith
-    have h2 : ‖α 0 • Bv₀‖ ≤ e := by
-      rw [norm_smul]
-      exact le_trans (mul_le_mul hα0_le hres₀ (norm_nonneg _) zero_le_one) (by linarith)
-    have h3 : ‖α 1 • (Bv₁ - (d : ℂ) • v₁)‖ ≤ e := by
-      rw [norm_smul]
-      exact le_trans (mul_le_mul hα1_le hres₁ (norm_nonneg _) zero_le_one) (by linarith)
-    calc ‖(α 1 * (d : ℂ)) • v₁ + (α 0 • Bv₀ + α 1 • (Bv₁ - (d : ℂ) • v₁))‖
-        ≤ ‖(α 1 * (d : ℂ)) • v₁‖ + ‖α 0 • Bv₀ + α 1 • (Bv₁ - (d : ℂ) • v₁)‖ := norm_add_le _ _
-      _ ≤ ‖(α 1 * (d : ℂ)) • v₁‖ + (‖α 0 • Bv₀‖ + ‖α 1 • (Bv₁ - (d : ℂ) • v₁)‖) :=
-          add_le_add le_rfl (norm_add_le _ _)
-      _ ≤ c * d + (e + e) := add_le_add h1 (add_le_add h2 h3)
-      _ = c * d + 2 * e := by ring
-  exact le_trans (mul_le_mul_of_nonneg_left hw_lo hbg_nn) (le_trans (hgap_orth α hα_orth) hBw_le)
+/-! ### GNS spectrum properties
+Shows that the GNS spectrum of any infinite-line ground state contains zero, is closed, and is nonnegative. -/
 
-/-! ### Part 4: Unconditional `gnsSpectrum` Properties & Full Assembly into `ReconnectionBridgeInput` (TeX 587–644) -/
-
-/-- **Unconditional pure-Mathlib `gnsSpectrum` basic properties:**
-For ANY infinite-line ground state `ω`:
+/-- **Basic properties of `gnsSpectrum`:**
+For any infinite-line ground state `ω`:
 1. `0 ∈ gnsSpectrum spec ω` (witnessed by `X = 1` on `m = 0`),
 2. `IsClosed (gnsSpectrum spec ω)` (triangle inequality for the local state seminorm),
 3. `∀ lam ∈ gnsSpectrum spec ω, 0 ≤ lam` (direct algebraic expansion using `IsGroundState spec ω`). -/
@@ -645,8 +512,8 @@ private theorem embedOnRing_comm_disj_rec {d r n : ℕ} (hn0 : 0 < n) (x : Fin n
 
 /-- **Exact Ring Commutator Away from Twist Cut:**
 For any `X : LocalObs spec.d m₀` embedded at `[off + (r - 1), off + (r - 1) + m₀)` inside
-`[off, off + len₀)` (`spec.r ≤ off`, `off + len₀ + spec.r ≤ n`), the commutator with ANY
-twisted ring Hamiltonian `ringHamiltonian spec n hn0 g` equals `embedRingWindow off _ (localCommutator spec m₀ X)`! -/
+`[off, off + len₀)` (`spec.r ≤ off`, `off + len₀ + spec.r ≤ n`), the commutator with any
+twisted ring Hamiltonian `ringHamiltonian spec n hn0 g` equals `embedRingWindow off _ (localCommutator spec m₀ X)`. -/
 theorem embedRingWindow_localCommutator (spec : SpinChainSpec) (m₀ off n : ℕ)
     (hn0 : 0 < n) (hoff_lo : spec.r ≤ off)
     (hoff_hi : off + ((spec.r - 1) + m₀ + (spec.r - 1)) + spec.r ≤ n)
@@ -842,10 +709,10 @@ private theorem embedRingWindow_embedSubinterval_rec {d len₁ len₂ n : ℕ}
       intro hR; apply hL; intro k hk; exact hR k (by omega)
     rw [ite_eq_right hL, ite_eq_right hR]
 
-/-- **Unconditional Opposite Spectral Inclusion (`gnsSpectrum_subset_ringShiftedSpectrum_unconditional`):**
-Under `IsGroundState spec ω` and `HasUniqueGroundState spec`, for EVERY `lam ∈ gnsSpectrum spec ω`
-and EVERY `ε > 0`, there exists `N₀` such that for ALL `n ≥ N₀` and ALL symmetry twists `g`,
-`Metric.infDist lam (ringShiftedSpectrum spec n hn g) < ε` — **100% pure Mathlib, zero external inputs!** -/
+/-- **Opposite Spectral Inclusion (`gnsSpectrum_subset_ringShiftedSpectrum_unconditional`):**
+Under `IsGroundState spec ω` and `HasUniqueGroundState spec`, for every `lam ∈ gnsSpectrum spec ω`
+and every `ε > 0`, there exists `N₀` such that for all `n ≥ N₀` and all symmetry twists `g`,
+`Metric.infDist lam (ringShiftedSpectrum spec n hn g) < ε`. -/
 theorem gnsSpectrum_subset_ringShiftedSpectrum_unconditional (spec : SpinChainSpec)
     (ω : InfiniteLineState spec.d) (hω : IsGroundState spec ω) (huniq : HasUniqueGroundState spec)
     (lam : ℝ) (hlam : lam ∈ gnsSpectrum spec ω) (ε : ℝ) (hε : 0 < ε) :
@@ -864,7 +731,7 @@ theorem gnsSpectrum_subset_ringShiftedSpectrum_unconditional (spec : SpinChainSp
   let A_X : LocalObs spec.d (m + (2 * m + 1) + m) := embedSubinterval 0 (by omega) (Xeᴴ * Xe)
   let A_R : LocalObs spec.d (m + (2 * m + 1) + m) := embedSubinterval 0 (by omega) (Rᴴ * R)
   let ρ_target := stateDensityMatrix ω (-(2 * (m : ℤ))) (m + (2 * m + 1) + m)
-  -- Translation invariance identifies expectations of `A_X, A_R` in `ρ_target` with `ω(Xᴴ X)` and `localResidualSq`!
+  -- Translation invariance identifies expectations of `A_X, A_R` in `ρ_target` with `ω(Xᴴ X)` and `localResidualSq`
   have hti := unique_groundState_translationInvariant spec ω hω huniq
   have hrest_gen : ∀ {L : ℕ} (hL : 0 + len₀ ≤ L),
       restrictSubinterval 0 hL (stateDensityMatrix ω (-(2 * (m : ℤ))) L) =
@@ -903,7 +770,7 @@ theorem gnsSpectrum_subset_ringShiftedSpectrum_unconditional (spec : SpinChainSp
     have h1 := densityEval_restrictSubinterval 0 (by omega : 0 + len₀ ≤ m + (2 * m + 1) + m) ρ_target (Rᴴ * R)
     rw [← h1, hrest, hti (-(2 * (m : ℤ))) (a - ↑(spec.r - 1)) len₀, densityEval_stateDensityMatrix]
     rfl
-  -- Open neighborhood `U` of `ρ_target` where `0 < (densityEval β A_X).re` and `(densityEval β A_R).re < ε^2 * (densityEval β A_X).re`!
+  -- Open neighborhood `U` of `ρ_target` where `0 < (densityEval β A_X).re` and `(densityEval β A_R).re < ε^2 * (densityEval β A_X).re`
   let U : Set (LocalObs spec.d (m + (2 * m + 1) + m)) :=
     { β | 0 < (densityEval β A_X).re ∧ (densityEval β A_R).re < ε ^ 2 * (densityEval β A_X).re }
   have hcont : Continuous (fun β : LocalObs spec.d (m + (2 * m + 1) + m) =>
@@ -927,7 +794,7 @@ theorem gnsSpectrum_subset_ringShiftedSpectrum_unconditional (spec : SpinChainSp
     have hε2 : (ε / 2) ^ 2 < ε ^ 2 := by nlinarith
     nlinarith
   -- Show by contradiction (via `diagonal_compactness_eq14_with_subseq`) that for all large `n` and all `g`,
-  -- the centered ring ground-state marginal lies in `U`!
+  -- the centered ring ground-state marginal lies in `U`
   have hring_near : ∃ N₀ : ℕ, 4 * m + 2 * spec.r + 1 ≤ N₀ ∧
       ∀ (n : ℕ) (hn : 1 ≤ n), N₀ ≤ n → ∀ (_hsize_n : 4 * m + 2 * spec.r + 1 ≤ n) (g : OnSiteSymmetry spec),
         let m_n := (n - 2 * spec.r - 1) / 4
@@ -1097,12 +964,7 @@ theorem gnsSpectrum_subset_ringShiftedSpectrum_unconditional (spec : SpinChainSp
     rwa [Real.sqrt_mul (sq_nonneg ε), Real.sqrt_sq (le_of_lt hε)] at h1
   exact (mul_lt_mul_iff_left₀ hv_pos).mp (lt_of_le_of_lt hdist hres_lt')
 
-/-- **Full Section 3 Reconnection Assembly (`reconnection_estimates_of_per_eps_transfers`):**
-From ONLY the 4 genuine forward/reverse sewn-junction transfers (`-ε ≤ b`, `b ≤ ε`,
-`b + γ ≤ γ_{n,g} + ε`, and forward spectral inclusion `infDist λ (gnsSpectrum) < ε`),
-together with our **100% unconditional pure-Mathlib** theorems (`ringGap_upper_unconditional`,
-`gnsSpectrum_properties_unconditional`, and `gnsSpectrum_subset_ringShiftedSpectrum_unconditional`),
-proves ALL EIGHT clauses of `ReconnectionBridgeInput.reconnection_estimates` verbatim! -/
+/-- Combines per-tolerance transfer bounds into reconnection estimates for a unique gapped ground state. -/
 theorem reconnection_estimates_of_per_eps_transfers (spec : SpinChainSpec)
     (ω : InfiniteLineState spec.d) (hω : IsGroundState spec ω) (huniq : HasUniqueGroundState spec)
     (hgap_pos : 0 < bulkGap spec ω)
@@ -1140,156 +1002,5 @@ theorem reconnection_estimates_of_per_eps_transfers (spec : SpinChainSpec)
     fun ε hε => by simpa using hb_hi ε hε, hgap_lo, hgap_up, hfwd_spec,
     fun lam hlam ε hε => gnsSpectrum_subset_ringShiftedSpectrum_unconditional spec ω hω huniq lam hlam ε hε,
     gnsSpectrum_properties_unconditional spec ω hω⟩
-
-/-- **Full Section 3 Reconnection Assembly Directly from Sewn-Junction Operator Bounds (TeX 587–644):**
-Derives ALL EIGHT clauses of `ReconnectionBridgeInput.reconnection_estimates` directly from a
-SINGLE sewn-junction family `(b, H_rev, A_op, H_fwd, B_op, Ψ_B)` per `(n, g)` (`n ≥ N₀`) using:
-- `reverse_shift_lower_bound` (`-e/a ≤ b`),
-- `forward_shift_upper_bound` (`b ≤ e/a`),
-- `two_vector_orth_lower_gap_transfer` (`(b + γ) a ≤ c γ_{n,g} + 2e`) + `ringGap_upper_unconditional`,
-- `Metric.infDist` triangle inequality (`infDist λ S ≤ infDist (λ - b) S + |b|`),
-- `gnsSpectrum_subset_ringShiftedSpectrum_unconditional`,
-- `gnsSpectrum_properties_unconditional`! -/
-theorem reconnection_estimates_of_sewn_junction (spec : SpinChainSpec)
-    (ω : InfiniteLineState spec.d) (hω : IsGroundState spec ω) (huniq : HasUniqueGroundState spec)
-    (hgap_pos : 0 < bulkGap spec ω)
-    (b_shift : (n : ℕ) → (hn : 1 ≤ n) → OnSiteSymmetry spec → ℝ)
-    -- Per-tolerance `(a, c, e)` sewn-junction vectors & operator bounds for all `n ≥ N₀` and all `g`:
-    (hsewn_gap : ∀ (a c e : ℝ), 0 < a → a < 1 → 1 < c → 0 < e →
-      ∃ N₀ : ℕ, ∀ (n : ℕ) (hn : 1 ≤ n), N₀ ≤ n → ∀ g : OnSiteSymmetry spec,
-        -- Reverse junction (`A ≥ 0`, `a ≤ ‖v_rev‖`, `‖A v_rev - b v_rev‖ ≤ e`)
-        (∃ (H_rev : Type) (_ : NormedAddCommGroup H_rev) (_ : InnerProductSpace ℂ H_rev)
-            (v_rev Av_rev : H_rev),
-          a ≤ ‖v_rev‖ ∧ 0 ≤ (@inner ℂ H_rev _ v_rev Av_rev).re ∧
-          ‖Av_rev - (b_shift n hn g : ℂ) • v_rev‖ ≤ e) ∧
-        -- Forward junction (`B ≥ b`, `B|_{Ψ⊥} ≥ b + γ`, two-column Gram + residuals)
-        (∃ (H_fwd : Type) (_ : NormedAddCommGroup H_fwd) (_ : InnerProductSpace ℂ H_fwd)
-            (Ψ v₀ v₁ Bv₀ Bv₁ : H_fwd),
-          (a ≤ ‖v₀‖ ∧ b_shift n hn g * ‖v₀‖ ^ 2 ≤ (@inner ℂ H_fwd _ v₀ Bv₀).re ∧ ‖Bv₀‖ ≤ e) ∧
-          (∀ α : Fin 2 → ℂ, a * Real.sqrt (‖α 0‖ ^ 2 + ‖α 1‖ ^ 2) ≤ ‖α 0 • v₀ + α 1 • v₁‖) ∧
-          ‖v₁‖ ≤ c ∧
-          ‖Bv₁ - (ringGap spec n hn g : ℂ) • v₁‖ ≤ e ∧
-          (∀ α : Fin 2 → ℂ, @inner ℂ H_fwd _ Ψ (α 0 • v₀ + α 1 • v₁) = 0 →
-            (b_shift n hn g + bulkGap spec ω) * ‖α 0 • v₀ + α 1 • v₁‖ ≤ ‖α 0 • Bv₀ + α 1 • Bv₁‖)))
-    -- Forward spectral transfer on `[0, R]` via self-adjoint `B = K + b • 1`:
-    (hsewn_spec : ∀ (R a e : ℝ), 0 < R → 0 < a → 0 < e →
-      ∃ N₀ : ℕ, ∀ (n : ℕ) (hn : 1 ≤ n), N₀ ≤ n → ∀ g : OnSiteSymmetry spec,
-        ∀ lam ∈ ringShiftedSpectrum spec n hn g, lam ≤ R →
-          ∃ (H_fwd : Type) (_ : NormedAddCommGroup H_fwd) (_ : InnerProductSpace ℂ H_fwd)
-              (v Bv : H_fwd),
-            a ≤ ‖v‖ ∧
-            ‖Bv - (lam : ℂ) • v‖ ≤ e ∧
-            Metric.infDist (lam - b_shift n hn g) (gnsSpectrum spec ω) * ‖v‖ ≤
-              ‖Bv - (lam : ℂ) • v‖) :
-    ∃ (c_shift : ℝ) (b : (n : ℕ) → (hn : 1 ≤ n) → OnSiteSymmetry spec → ℝ),
-      c_shift = -c_shift ∧
-      (∀ ε > 0, ∃ N₀, ∀ n (hn : 1 ≤ n), N₀ ≤ n → ∀ g : OnSiteSymmetry spec, c_shift - ε ≤ b n hn g) ∧
-      (∀ ε > 0, ∃ N₀, ∀ n (hn : 1 ≤ n), N₀ ≤ n → ∀ g : OnSiteSymmetry spec, b n hn g ≤ c_shift + ε) ∧
-      (∀ ε > 0, ∃ N₀, ∀ n (hn : 1 ≤ n), N₀ ≤ n → ∀ g : OnSiteSymmetry spec,
-        b n hn g + bulkGap spec ω ≤ ringGap spec n hn g + ε) ∧
-      (∀ ε > 0, ∃ N₀, ∀ n (hn : 1 ≤ n), N₀ ≤ n → ∀ g : OnSiteSymmetry spec,
-        ringGap spec n hn g ≤ bulkGap spec ω + ε) ∧
-      (∀ R > 0, ∀ ε > 0, ∃ N₀, ∀ n (hn : 1 ≤ n), N₀ ≤ n → ∀ g : OnSiteSymmetry spec,
-        ∀ lam ∈ ringShiftedSpectrum spec n hn g, lam ≤ R →
-          Metric.infDist lam (gnsSpectrum spec ω) < ε) ∧
-      (∀ lam ∈ gnsSpectrum spec ω, ∀ ε > 0, ∃ N₀, ∀ n (hn : 1 ≤ n), N₀ ≤ n →
-        ∀ g : OnSiteSymmetry spec,
-          Metric.infDist lam (ringShiftedSpectrum spec n hn g) < ε) ∧
-      (0 ∈ gnsSpectrum spec ω ∧ IsClosed (gnsSpectrum spec ω) ∧
-        ∀ lam ∈ gnsSpectrum spec ω, 0 ≤ lam) := by
-  have hb_lo : ∀ ε > 0, ∃ N₀, ∀ n (hn : 1 ≤ n), N₀ ≤ n → ∀ g : OnSiteSymmetry spec, -ε ≤ b_shift n hn g := by
-    intro ε hε
-    obtain ⟨N₀, hN₀⟩ := hsewn_gap (1 / 2) 2 (ε / 2) (by norm_num) (by norm_num) (by norm_num) (half_pos hε)
-    refine ⟨N₀, fun n hn hNn g => ?_⟩
-    obtain ⟨⟨H_rev, hNG, hIP, v_rev, Av_rev, hv, hAnn, hres⟩, _⟩ := hN₀ n hn hNn g
-    let _ := hNG; let _ := hIP
-    have h := reverse_shift_lower_bound (by norm_num : (0 : ℝ) < 1 / 2) hv hAnn hres
-    have heq : -(ε / 2) / (1 / 2 : ℝ) = -ε := by ring
-    linarith
-  have hb_hi : ∀ ε > 0, ∃ N₀, ∀ n (hn : 1 ≤ n), N₀ ≤ n → ∀ g : OnSiteSymmetry spec, b_shift n hn g ≤ ε := by
-    intro ε hε
-    obtain ⟨N₀, hN₀⟩ := hsewn_gap (1 / 2) 2 (ε / 2) (by norm_num) (by norm_num) (by norm_num) (half_pos hε)
-    refine ⟨N₀, fun n hn hNn g => ?_⟩
-    obtain ⟨_, ⟨H_fwd, hNG, hIP, Ψ, v₀, v₁, Bv₀, Bv₁, ⟨hv0, hBge, hres0⟩, _⟩⟩ := hN₀ n hn hNn g
-    let _ := hNG; let _ := hIP
-    have h := forward_shift_upper_bound (by norm_num : (0 : ℝ) < 1 / 2) hv0 hBge hres0
-    have heq : (ε / 2) / (1 / 2 : ℝ) = ε := by ring
-    linarith
-  have hgap_lo : ∀ ε > 0, ∃ N₀, ∀ n (hn : 1 ≤ n), N₀ ≤ n → ∀ g : OnSiteSymmetry spec,
-      b_shift n hn g + bulkGap spec ω ≤ ringGap spec n hn g + ε := by
-    intro ε hε
-    let M : ℝ := bulkGap spec ω + 2
-    have hM_pos : 0 < M := by dsimp only [M]; linarith
-    let δ : ℝ := min (1 / 2) (ε / (6 * M))
-    have hδ_pos : 0 < δ := lt_min (by norm_num) (div_pos hε (by positivity))
-    have hδ_le_half : δ ≤ 1 / 2 := min_le_left _ _
-    have hδ_le_eps : δ ≤ ε / (6 * M) := min_le_right _ _
-    let a : ℝ := 1 - δ
-    let c : ℝ := 1 + δ
-    let e : ℝ := ε / 6
-    have ha_pos : 0 < a := by dsimp only [a]; linarith
-    have ha_lt1 : a < 1 := by dsimp only [a]; linarith
-    have hc_gt1 : 1 < c := by dsimp only [c]; linarith
-    have he_pos : 0 < e := by dsimp only [e]; linarith
-    obtain ⟨N₁, hN₁⟩ := hsewn_gap a c e ha_pos ha_lt1 hc_gt1 he_pos
-    obtain ⟨N₂, hN₂⟩ := hb_lo (bulkGap spec ω / 2) (half_pos hgap_pos)
-    obtain ⟨N₃, hN₃⟩ := hb_hi 1 zero_lt_one
-    obtain ⟨N₄, hN₄⟩ := ringGap_upper_unconditional spec ω hω huniq (bulkGap spec ω + 1)
-      (by linarith) (by linarith)
-    refine ⟨max (max N₁ N₂) (max N₃ N₄), fun n hn hNn g => ?_⟩
-    have hn1 : N₁ ≤ n := le_trans (le_trans (le_max_left _ _) (le_max_left _ _)) hNn
-    have hn2 : N₂ ≤ n := le_trans (le_trans (le_max_right _ _) (le_max_left _ _)) hNn
-    have hn3 : N₃ ≤ n := le_trans (le_trans (le_max_left _ _) (le_max_right _ _)) hNn
-    have hn4 : N₄ ≤ n := le_trans (le_trans (le_max_right _ _) (le_max_right _ _)) hNn
-    obtain ⟨_, ⟨H_fwd, hNG, hIP, Ψ, v₀, v₁, Bv₀, Bv₁, ⟨_, _, hres0⟩, hGram, hv1, hres1, hgap_orth⟩⟩ :=
-      hN₁ n hn hn1 g
-    let _ := hNG; let _ := hIP
-    have hb_ge := hN₂ n hn hn2 g
-    have hb_le := hN₃ n hn hn3 g
-    have hγ_lt := hN₄ n hn hn4 g
-    have hbg_nn : 0 ≤ b_shift n hn g + bulkGap spec ω := by linarith
-    have hbg_le_M : b_shift n hn g + bulkGap spec ω ≤ M := by dsimp only [M]; linarith
-    have hγ_nn : 0 ≤ ringGap spec n hn g := ringGap_nonneg spec n hn g
-    have hγ_le_M : ringGap spec n hn g ≤ M := by dsimp only [M]; linarith
-    have htr := two_vector_orth_lower_gap_transfer Ψ v₀ v₁ Bv₀ Bv₁ hγ_nn (le_of_lt he_pos)
-      hGram hv1 hres0 hres1 hgap_orth hbg_nn
-    have hδM : δ * M ≤ ε / 6 := by
-      have h1 := mul_le_mul_of_nonneg_right hδ_le_eps (le_of_lt hM_pos)
-      have heq : ε / (6 * M) * M = ε / 6 := by field_simp [ne_of_gt hM_pos]
-      linarith
-    have h1 : δ * (b_shift n hn g + bulkGap spec ω) ≤ δ * M :=
-      mul_le_mul_of_nonneg_left hbg_le_M (le_of_lt hδ_pos)
-    have h2 : δ * ringGap spec n hn g ≤ δ * M :=
-      mul_le_mul_of_nonneg_left hγ_le_M (le_of_lt hδ_pos)
-    dsimp only [a, c, e] at htr
-    nlinarith
-  have hfwd_spec : ∀ R > 0, ∀ ε > 0, ∃ N₀, ∀ n (hn : 1 ≤ n), N₀ ≤ n → ∀ g : OnSiteSymmetry spec,
-      ∀ lam ∈ ringShiftedSpectrum spec n hn g, lam ≤ R →
-        Metric.infDist lam (gnsSpectrum spec ω) < ε := by
-    intro R hR ε hε
-    obtain ⟨N₁, hN₁⟩ := hsewn_spec R (1 / 2) (ε / 6) hR (by norm_num) (by linarith)
-    obtain ⟨N₂, hN₂⟩ := hb_lo (ε / 3) (by linarith)
-    obtain ⟨N₃, hN₃⟩ := hb_hi (ε / 3) (by linarith)
-    refine ⟨max N₁ (max N₂ N₃), fun n hn hNn g lam hlam hlamR => ?_⟩
-    have hn1 : N₁ ≤ n := le_trans (le_max_left _ _) hNn
-    have hn2 : N₂ ≤ n := le_trans (le_trans (le_max_left _ _) (le_max_right _ _)) hNn
-    have hn3 : N₃ ≤ n := le_trans (le_trans (le_max_right _ _) (le_max_right _ _)) hNn
-    obtain ⟨H_fwd, hNG, hIP, v, Bv, hv, hres, hdist⟩ := hN₁ n hn hn1 g lam hlam hlamR
-    let _ := hNG; let _ := hIP
-    have hv_pos : 0 < ‖v‖ := lt_of_lt_of_le (by norm_num) hv
-    have hinf_le : Metric.infDist (lam - b_shift n hn g) (gnsSpectrum spec ω) ≤ ε / 3 := by
-      have h1 : Metric.infDist (lam - b_shift n hn g) (gnsSpectrum spec ω) * (1 / 2 : ℝ) ≤ ε / 6 :=
-        le_trans (mul_le_mul_of_nonneg_left hv Metric.infDist_nonneg) (le_trans hdist hres)
-      linarith
-    have hb_abs : |b_shift n hn g| ≤ ε / 3 :=
-      abs_le.mpr ⟨hN₂ n hn hn2 g, hN₃ n hn hn3 g⟩
-    have htri : Metric.infDist lam (gnsSpectrum spec ω) ≤
-        Metric.infDist (lam - b_shift n hn g) (gnsSpectrum spec ω) + dist lam (lam - b_shift n hn g) :=
-      Metric.infDist_le_infDist_add_dist
-    have hdist_b : dist lam (lam - b_shift n hn g) = |b_shift n hn g| := by
-      rw [Real.dist_eq]; ring_nf
-    linarith
-  exact reconnection_estimates_of_per_eps_transfers spec ω hω huniq hgap_pos b_shift
-    hb_lo hb_hi hgap_lo hfwd_spec
 
 end UniqueGroundState1DSpectralGap
