@@ -14,9 +14,10 @@ project:
     twists at once. (4) A bound for the gap of a perturbed ring with a product ground state that does
     not depend on the length and the dimension of the sites. (5) The infinite spin-one Heisenberg antiferromagnet has exactly one ground state among
     all states, with a gap of at least (log 20)/784, and all long rings have simple ground levels.
-    Four theorems of others enter as visible hypotheses: Ukai (bounded entropies), Li and Zou
-    (disentangling circuits), Tarski (decision of sentences about real numbers), and for (5) OpenAI
-    (the gap on even rings).
+    Lean assumes four cited results as visible hypotheses: Ukai (bounded entropies), Li and Zou
+    (disentangling circuits, including the linear bound on the sum of the largest gate lengths in each
+    layer, derived in Appendix D from their construction), Tarski (decision of sentences about real
+    numbers), and for (5) OpenAI (the gap on even rings).
   authors: [Dave Goel]
   license: Apache-2.0
   responsible_maintainers: [Dave Goel]
@@ -51,7 +52,8 @@ sources:
   note: >-
     Preprint. Supplement, Theorem V.1 with (28), (30), (88) and (90), and Theorem VI.1 with (156), are
     the hypothesis LiZouTheorem. Two numbers of the truncated circuits are not in the text of Theorem
-    V.1: one is in its proof, and the other one follows from the proof.
+    V.1: one is in its proof, and the other is the linear bound on the sum of the largest gate lengths
+    in each layer, derived in Appendix D from their construction.
 - title: "A decision method for elementary algebra and geometry"
   authors: [Alfred Tarski]
   id: "10.1525/9780520348097"
@@ -114,8 +116,9 @@ summary:
     there is exactly one ground state, the spectral gap is computable from rational approximations
     of the interaction, and the gaps of rings converge to it with a computable threshold. Finite
     certificates exist exactly for the chains with one ground state and a positive gap. The infinite
-    spin-one Heisenberg antiferromagnet has exactly one ground state. Four theorems of others are
-    visible hypotheses.
+    spin-one Heisenberg antiferromagnet has exactly one ground state. Lean assumes four cited results
+    as visible hypotheses; the Li-Zou input includes the linear bound on the sum of the largest gate
+    lengths in each layer, derived in Appendix D from their construction.
 status:
   completeness: complete
   scope: >-
@@ -156,14 +159,15 @@ alignment:
       For every chain these are equivalent: exactly one ground state with a positive gap, a uniform
       gap of all long rings without a twist, the same for the long rings of length b n for some b >=
       1, and a certificate at some positive rational number. Hypotheses: the theorems of Ukai and Li
-      and Zou.
+      and Zou (including the Appendix D gate-length sum bound).
   - source: "Theorem 1.1, the certificate at h"
     lean: UniqueGroundState1DSpectralGap.theorem_1_1_certificate
     module: RegistryChallenge
     status: proved
     note: >-
       For every positive rational h a certificate at h exists if and only if there is exactly one
-      ground state and its gap is larger than h. Hypotheses: the theorems of Ukai and Li and Zou.
+      ground state and its gap is larger than h. Hypotheses: the theorems of Ukai and Li and Zou
+      (including the Appendix D gate-length sum bound).
   - source: "Theorem 1.1, the existence of a certificate is semidecidable"
     lean: UniqueGroundState1DSpectralGap.theorem_1_1_semidecidable
     module: RegistryChallenge
@@ -178,7 +182,7 @@ alignment:
     note: >-
       One computable procedure for all chains accepts at some stage if and only if there is exactly
       one ground state and its gap is positive. Nothing is promised about the chain. Hypotheses: the
-      theorems of Ukai, Li and Zou and Tarski.
+      theorems of Ukai, Li and Zou (including the Appendix D gate-length sum bound), and Tarski.
   - source: "Abstract and Section 6, convergent lower bounds"
     lean: UniqueGroundState1DSpectralGap.theorem_1_1_lower_bounds
     module: RegistryChallenge
@@ -186,7 +190,7 @@ alignment:
     note: >-
       One computable function for all chains gives fractions that never decrease. They converge to
       the gap if there is exactly one ground state, and all of them are 0 otherwise. Hypotheses: the
-      theorems of Ukai, Li and Zou and Tarski.
+      theorems of Ukai, Li and Zou (including the Appendix D gate-length sum bound), and Tarski.
   - source: "Theorem 1.1, the gap is computable"
     lean: UniqueGroundState1DSpectralGap.theorem_1_1_gap
     module: RegistryChallenge
@@ -194,7 +198,8 @@ alignment:
     note: >-
       One computable procedure for all chains: under uniqueness it stops for every rational delta >
       0 with a fraction within delta of the gap. The gap 0 is included. The entries are read as
-      rational boxes of any precision. Hypotheses: the theorems of Ukai, Li and Zou and Tarski.
+      rational boxes of any precision. Hypotheses: the theorems of Ukai, Li and Zou (including the
+      Appendix D gate-length sum bound), and Tarski.
   - source: "Theorem 1.1, the gap of a chain with computable entries"
     lean: UniqueGroundState1DSpectralGap.theorem_1_1_gap_program
     module: RegistryChallenge
@@ -202,7 +207,7 @@ alignment:
     note: >-
       One partial recursive function takes d, r, a program for the entries and a rational delta > 0,
       and returns under uniqueness a fraction within delta of the gap. Hypotheses: the theorems of
-      Ukai, Li and Zou and Tarski.
+      Ukai, Li and Zou (including the Appendix D gate-length sum bound), and Tarski.
   - source: "Proposition 2.1"
     lean: UniqueGroundState1DSpectralGap.proposition_2_1
     module: RegistryChallenge
@@ -256,7 +261,9 @@ alignment:
     status: proved
     note: >-
       If there is exactly one ground state with gap gamma, there is a certificate at every rational
-      h with 0 < h < gamma. Hypotheses: the theorems of Ukai and Li and Zou.
+      h with 0 < h < gamma. Hypotheses: the theorems of Ukai and Li and Zou (where the Li-Zou input
+      includes the linear bound on the sum of the largest gate lengths in each layer, derived in
+      Appendix D from their construction).
   - source: "Section 6, the promise problem"
     lean: UniqueGroundState1DSpectralGap.section_6_promise
     module: RegistryChallenge
@@ -264,7 +271,7 @@ alignment:
     note: >-
       One computable procedure for all chains and all rational h > 0: under uniqueness and the
       promise that the gap is 0 or at least h, it stops and says which case holds. Hypotheses: the
-      theorems of Ukai, Li and Zou and Tarski.
+      theorems of Ukai, Li and Zou (including the Appendix D gate-length sum bound), and Tarski.
   - source: "Theorem 7.1"
     lean: UniqueGroundState1DSpectralGap.theorem_7_1
     module: RegistryChallenge
@@ -272,7 +279,8 @@ alignment:
     note: >-
       One computable procedure for all chains: under uniqueness it stops for every rational delta >
       0 with a number n0 such that the first spacings of all rings of at least n0 sites, with all
-      twists, are within delta of the gap. Hypotheses: the theorems of Ukai, Li and Zou and Tarski.
+      twists, are within delta of the gap. Hypotheses: the theorems of Ukai, Li and Zou (including
+      the Appendix D gate-length sum bound), and Tarski.
   - source: "Theorem 7.1 for a chain with computable entries"
     lean: UniqueGroundState1DSpectralGap.theorem_7_1_program
     module: RegistryChallenge
@@ -280,7 +288,7 @@ alignment:
     note: >-
       One partial recursive function takes d, r, a program for the entries and a rational delta > 0,
       and returns under uniqueness such a number n0. Hypotheses: the theorems of Ukai, Li and Zou
-      and Tarski.
+      (including the Appendix D gate-length sum bound), and Tarski.
   - source: "Section 8, the spin-one Heisenberg chain"
     lean: UniqueGroundState1DSpectralGap.section_8_heisenberg
     module: RegistryChallenge
@@ -288,8 +296,8 @@ alignment:
     note: >-
       Exactly one ground state among all states, a gap of at least (log 20)/784, convergence of the
       first spacings of all rings uniformly in the twist, simple ground levels of all long rings,
-      and programs for the gap and for n0. Hypotheses: the theorems of Ukai, Li and Zou, Tarski and
-      OpenAI.
+      and programs for the gap and for n0. Hypotheses: the theorems of Ukai, Li and Zou (including
+      the Appendix D gate-length sum bound), Tarski, and OpenAI.
   - source: "Section 8, the spin matrices and rotations"
     lean: UniqueGroundState1DSpectralGap.section_8_rotations
     module: RegistryChallenge
